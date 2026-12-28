@@ -49,3 +49,23 @@ Advisor reports `products_created_by_idx` and `workspaces_owner_idx` unused. Do 
 - Re-run Supabase Advisor after any approved remediation.
 
 This audit is metadata and code review, not a penetration test. It does not claim that direct API isolation, browser recovery, or backup restoration has been demonstrated.
+
+
+## Password-reset investigation (2026-12-28)
+
+The user's reported reset test did not receive a message. Supabase Auth logs show a recovery request to `POST /recover` rejected with HTTP `429`, error code `over_email_send_rate_limit` / `email rate limit exceeded`. This is a confirmed provider-side send-rate limit, not evidence of a failed RLS policy or a malformed password-update operation. The same log entry shows the request originated from `http://localhost:3000`; this is a local development origin and must not be assumed to be the deployed Pages origin.
+
+The app's reset handler was updated on the release-readiness branch to:
+- direct the email link to the app's canonical `/app.html` path on the current origin;
+- display a specific wait/retry message when Supabase returns HTTP 429;
+- avoid claiming delivery merely because the API accepted a request.
+
+Remaining configuration and verification:
+- In Supabase Auth URL Configuration, set the production Site URL to the intended canonical app URL and allow-list the exact production `/app.html` URL; add local development URLs only for development.
+- Wait for the provider rate-limit window to reset before a single controlled retry. Do not repeatedly click the reset action.
+- If the built-in email sender remains too restrictive, configure a trusted custom SMTP provider only after choosing a free/approved option; no provider has been purchased or configured.
+- Verify receipt, link redirect to the deployed app, `PASSWORD_RECOVERY` handling, and successful password update in a real browser. This has not yet been demonstrated.
+
+## Tenant-isolation test interpretation
+
+The user answered "no" to whether account B can see account A's products. That is a passing result for the specific list-visibility test. It does not prove direct-ID read/update/delete isolation; those separate API-level tests remain outstanding.
