@@ -9,6 +9,7 @@ NEXORA MarginOS is a multilingual SaaS application in development for product-co
 - `supabase/migrations/0001_initial_schema.sql`: initial multi-tenant schema.
 - `supabase/migrations/0002_harden_rls_and_api_access.sql`: private authorization helpers and RLS policy hardening.
 - `supabase/migrations/0003_application_write_hardening.sql`: timestamp triggers and restricted update grants.
+- `supabase/migrations/20261228210233_revoke_unauthenticated_table_access.sql`: revokes direct table privileges from the unauthenticated `anon` role.
 
 ## Supabase project
 
@@ -19,6 +20,7 @@ The development project has been created in the owner's Supabase organization in
 - Browser app uses the publishable key only. Never place a `service_role` key or database password in browser code.
 - Database tables: `profiles`, `workspaces`, `workspace_members`, `products`.
 - RLS is enabled on every application table. Workspace membership and role checks are enforced in database policies.
+- Direct table privileges are revoked from `anon`; authenticated access remains subject to RLS.
 - Personal workspace creation is available through the authenticated `create_personal_workspace` RPC.
 
 ## Application behavior
@@ -40,6 +42,8 @@ Email confirmation behavior and redirect URLs must be checked against the final 
 
 - Do not expose a Supabase `service_role` key in client-side code.
 - RLS is enabled and helper functions are kept in a non-exposed `private` schema.
+- Anonymous direct table privileges are revoked; this does not make the static website itself private.
+- The `create_personal_workspace` RPC is intentionally executable by authenticated users to initialize their workspace. Review its SECURITY DEFINER behavior during multi-user testing; do not remove its execution grant without replacing the workspace-creation flow.
 - This repository branch is a development PR; it has not been merged to `main`.
 - GitHub Pages must not be used to host the commercial SaaS application. See GitHub's official limits: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
 - A production hosting provider and domain have not been connected. Auth redirect URLs and allowed origins must be configured once the final domain is selected.
