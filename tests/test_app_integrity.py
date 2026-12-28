@@ -23,7 +23,7 @@ class AppIntegrityTests(unittest.TestCase):
         self.assertNotRegex(SOURCE, re.compile(r"service_role|SERVICE_ROLE", re.I))
 
     def test_csv_formula_injection_guard_exists(self):
-        self.assertIn(r"/^[\\s]*[=+@\\-]/", SOURCE)
+        self.assertIn(r"/^[\s]*[=+@\-]/", SOURCE)
         self.assertIn("""s="'"+s""", SOURCE)
 
     def test_browser_database_access_uses_rls_scoped_workspace(self):
