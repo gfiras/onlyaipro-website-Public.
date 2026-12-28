@@ -31,7 +31,7 @@ class AppIntegrityTests(unittest.TestCase):
         self.assertIn("supabase.from('products').select('*')", SOURCE)
 
     def test_html_ids_are_unique(self):
-        ids = re.findall(r'\\bid="([^"]+)"', SOURCE)
+        ids = re.findall(r'\bid="([^"]+)"', SOURCE)
         duplicates = sorted({value for value in ids if ids.count(value) > 1})
         self.assertEqual([], duplicates, f"Duplicate HTML ids: {duplicates}")
 
