@@ -24,7 +24,7 @@ class AppIntegrityTests(unittest.TestCase):
 
     def test_csv_formula_injection_guard_exists(self):
         self.assertIn(r"/^[\\s]*[=+@\\-]/", SOURCE)
-        self.assertRegex(SOURCE, r"""s="'"+s""")
+        self.assertIn("""s="'"+s""", SOURCE)
 
     def test_browser_database_access_uses_rls_scoped_workspace(self):
         self.assertIn(".eq('workspace_id',workspaceId)", SOURCE)
