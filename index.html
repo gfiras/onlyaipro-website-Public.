@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="OnlyAiPro — introducing NEXORA MarginOS, a digital concept for organizing commercial margin information.">
+<meta name="theme-color" content="#0b1220">
+<title>OnlyAiPro — NEXORA MarginOS</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#26364d;--text:#edf4ff;--muted:#a8b6ca;--mint:#71e2c1;--blue:#83aaff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 5%,#18304b 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+a{color:var(--mint);text-decoration:none}.wrap{width:min(1080px,calc(100% - 40px));margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:25px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.04em;font-size:1.15rem}.brand span{color:var(--mint)}
+nav{display:flex;gap:22px;align-items:center;color:var(--muted);font-size:.94rem}.langs{display:flex;gap:6px}.langs button{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer}.langs button.active{color:var(--mint);border-color:var(--mint)}
+main{padding:78px 0 58px}.eyebrow{color:var(--mint);font-size:.82rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1.06;letter-spacing:-.045em;margin:18px 0}h1 span{color:var(--mint)}.lead{max-width:690px;color:var(--muted);font-size:1.16rem}
+.actions{display:flex;gap:14px;flex-wrap:wrap;margin:30px 0 52px}.btn{display:inline-block;padding:12px 19px;border-radius:10px;background:var(--mint);color:#08201c;font-weight:750}.btn.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{background:linear-gradient(145deg,#142238,#101a2b);border:1px solid var(--line);border-radius:18px;padding:25px}.card h2{margin:0 0 9px;font-size:1.2rem}.card p{color:var(--muted);margin:0}
+.note{margin-top:20px;padding:17px 20px;border-left:3px solid var(--blue);background:#101a2b;border-radius:0 12px 12px 0;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:25px 0 35px;color:var(--muted);font-size:.9rem;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+[dir=rtl] body{text-align:right}[dir=rtl] .note{border-left:0;border-right:3px solid var(--blue);border-radius:12px 0 0 12px}
+@media(max-width:680px){header{align-items:flex-start;gap:15px;flex-direction:column}nav{flex-wrap:wrap;gap:14px}main{padding:54px 0 40px}.grid{grid-template-columns:1fr}footer{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="brand" href="#" aria-label="OnlyAiPro home">Only<span>Ai</span>Pro</a>
+<nav><a href="#about" data-i="navAbout">About</a><a href="#product" data-i="navProduct">Product</a><a href="#contact" data-i="navContact">Contact</a>
+<div class="langs" aria-label="Language"><button type="button" data-lang="en" class="active">EN</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="ar">AR</button></div></nav></header>
+<main>
+<div class="eyebrow" data-i="eyebrow">Independent digital project</div>
+<h1>Clarity for<br><span>commercial margins.</span></h1>
+<p class="lead" data-i="lead">OnlyAiPro introduces NEXORA MarginOS, a digital product concept focused on reviewing and organizing information related to commercial margins and business accounts.</p>
+<div class="actions"><a class="btn" href="#product" data-i="explore">Explore the product</a><a class="btn secondary" href="mailto:gfiras.ai@gmail.com" data-i="contactUs">Contact us</a></div>
+<section class="grid">
+<article class="card" id="about"><h2 data-i="aboutTitle">About OnlyAiPro</h2><p data-i="aboutText">OnlyAiPro is an independent digital brand managed by an individual. It presents digital product concepts and tools with a focus on clear, practical business information.</p></article>
+<article class="card" id="product"><h2>NEXORA MarginOS</h2><p data-i="productText">A digital product concept for reviewing, structuring and organizing commercial margin information and related business account data.</p></article>
+</section>
+<div class="note" data-i="note">Product information on this page is introductory. Specific functionality, availability and commercial terms will be communicated clearly when confirmed.</div>
+</main>
+<footer id="contact"><span>© <span id="year"></span> OnlyAiPro</span><span><span data-i="contactLabel">Contact</span>: <a href="mailto:gfiras.ai@gmail.com">gfiras.ai@gmail.com</a></span></footer>
+</div>
+<script>
+const translations={
+en:{navAbout:"About",navProduct:"Product",navContact:"Contact",eyebrow:"Independent digital project",lead:"OnlyAiPro introduces NEXORA MarginOS, a digital product concept focused on reviewing and organizing information related to commercial margins and business accounts.",explore:"Explore the product",contactUs:"Contact us",aboutTitle:"About OnlyAiPro",aboutText:"OnlyAiPro is an independent digital brand managed by an individual. It presents digital product concepts and tools with a focus on clear, practical business information.",productText:"A digital product concept for reviewing, structuring and organizing commercial margin information and related business account data.",note:"Product information on this page is introductory. Specific functionality, availability and commercial terms will be communicated clearly when confirmed.",contactLabel:"Contact"},
+fr:{navAbout:"À propos",navProduct:"Produit",navContact:"Contact",eyebrow:"Projet numérique indépendant",lead:"OnlyAiPro présente NEXORA MarginOS, un concept de produit numérique consacré à l’examen et à l’organisation des informations relatives aux marges commerciales et aux comptes professionnels.",explore:"Découvrir le produit",contactUs:"Nous contacter",aboutTitle:"À propos d’OnlyAiPro",aboutText:"OnlyAiPro est une marque numérique indépendante gérée par une personne. Elle présente des concepts et outils numériques axés sur des informations commerciales claires et pratiques.",productText:"Un concept de produit numérique destiné à examiner, structurer et organiser les informations sur les marges commerciales et les données associées aux comptes professionnels.",note:"Les informations présentées ici sont introductives. Les fonctionnalités précises, la disponibilité et les conditions commerciales seront communiquées clairement une fois confirmées.",contactLabel:"Contact"},
+ar:{navAbout:"من نحن",navProduct:"المنتج",navContact:"اتصل بنا",eyebrow:"مشروع رقمي مستقل",lead:"تقدم OnlyAiPro مفهوم NEXORA MarginOS، وهو منتج رقمي يركز على مراجعة وتنظيم المعلومات المتعلقة بالهوامش التجارية والحسابات المهنية.",explore:"اكتشف المنتج",contactUs:"تواصل معنا",aboutTitle:"حول OnlyAiPro",aboutText:"OnlyAiPro علامة رقمية مستقلة يديرها شخص بصفته الفردية، وتعرض مفاهيم وأدوات رقمية تركز على المعلومات التجارية الواضحة والعملية.",productText:"مفهوم منتج رقمي لمراجعة وهيكلة وتنظيم معلومات الهوامش التجارية والبيانات المرتبطة بالحسابات المهنية.",note:"المعلومات الواردة في هذه الصفحة تعريفية. سيتم توضيح الوظائف المحددة والتوفر والشروط التجارية عند تأكيدها.",contactLabel:"البريد الإلكتروني"}
+};
+function setLanguage(lang){const t=translations[lang]||translations.en;document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i]").forEach(el=>{const key=el.dataset.i;if(t[key])el.textContent=t[key]});document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));}
+document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.lang)));
+document.getElementById("year").textContent=new Date().getFullYear();
+</script>
+</body></html>
