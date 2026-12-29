@@ -10,6 +10,10 @@ export type Candidate = {
   tasks: string[];
   languages: string[];
   pricing: string[];
+  easeOfUseEvidence?: boolean;
+  featureEvidence?: boolean;
+  availabilityVerified?: boolean;
+  lastVerifiedAt?: string | null;
 };
 
 export type Preferences = {
@@ -19,16 +23,24 @@ export type Preferences = {
   pricing?: string;
 };
 
+const withinDays = (date: string | null | undefined, days: number) => {
+  if (!date) return false;
+  const timestamp = Date.parse(date);
+  return Number.isFinite(timestamp) && Date.now() - timestamp <= days * 86400000;
+};
+
 export function scoreCandidate(tool: Candidate, prefs: Preferences) {
   const parts = {
-    task: prefs.task ? (tool.tasks.includes(prefs.task) ? 30 : 0) : 30,
-    budget: prefs.pricing ? (tool.pricing.includes(prefs.pricing) ? 20 : 0) : 20,
-    language: prefs.language ? (tool.languages.includes(prefs.language) ? 15 : 0) : 15,
-    category: prefs.category ? (tool.categories.includes(prefs.category) ? 10 : 0) : 10,
-    verification: tool.verification === "verified" ? 10 : tool.verification === "needs_review" ? 5 : 0,
-    metadata: tool.description ? 5 : tool.tagline ? 3 : 0,
-    availability: tool.website_url ? 5 : 0,
+    task_fit: prefs.task ? (tool.tasks.includes(prefs.task) ? 30 : 0) : 30,
+    budget_fit: prefs.pricing ? (tool.pricing.includes(prefs.pricing) ? 20 : 0) : 20,
+    language_fit: prefs.language ? (tool.languages.includes(prefs.language) ? 15 : 0) : 15,
+    ease_of_use: tool.easeOfUseEvidence ? 10 : tool.description ? 6 : tool.tagline ? 3 : 0,
+    quality_and_evidence:
+      (tool.verification === "verified" ? 6 : tool.verification === "needs_review" ? 3 : 0) +
+      (tool.featureEvidence ? 4 : 0),
+    availability: tool.availabilityVerified ? 10 : tool.website_url ? 5 : 0,
+    data_freshness: withinDays(tool.lastVerifiedAt, 90) ? 5 : 0
   };
-  const total = Object.values(parts).reduce((sum, value) => sum + value, 0);
-  return { score: Math.min(100, total), parts };
+
+  return { score: Object.values(parts).reduce((sum, value) => sum + value, 0), parts };
 }
