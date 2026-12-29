@@ -8,6 +8,7 @@ on:
     branches: ["feature/onlyaipro-discovery-foundation"]
     paths:
       - "onlyaipro/app/**"
+      - ".github/workflows/onlyaipro-ci.yml"
 jobs:
   build:
     runs-on: ubuntu-latest
