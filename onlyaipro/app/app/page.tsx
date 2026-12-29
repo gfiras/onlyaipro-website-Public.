@@ -20,7 +20,8 @@ export default function Home() {
   const [tools, setTools] = useState<Tool[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");\n  const [selected, setSelected] = useState<string[]>([]);
+  const [message, setMessage] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const t = copy[locale];
   const rtl = locale === "ar";
 
