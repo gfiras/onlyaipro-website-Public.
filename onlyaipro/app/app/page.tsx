@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
 
 type Category = { id: string; slug: string; sort_order: number; category_translations: { locale: string; name: string }[] };
 type Tool = { id: string; slug: string; website_url: string | null; tool_translations: { name: string; tagline: string | null; locale: string }[] };
@@ -23,12 +23,6 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const t = copy[locale];
   const rtl = locale === "ar";
-
-  const supabase: SupabaseClient | null = (() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    return url && key ? createClient(url, key) : null;
-  })();
 
   useEffect(() => {
     if (!supabase) return;
@@ -56,7 +50,7 @@ export default function Home() {
       <div className="trustline"><span>✓</span>{t.note}</div></div><div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="orb-core">AI<span>✳</span></div><div className="float-card card-a"><b>✦</b><span>Discover</span></div><div className="float-card card-b"><b>◎</b><span>Compare</span></div><div className="float-card card-c"><b>↗</b><span>Choose</span></div><div className="spark s1">✳</div><div className="spark s2">✧</div></div></section>
     {message && <div className="result-message" role="status">{message}</div>}
     {tools.length > 0 && <section className="results"><div className="section-head"><div><span className="kicker">MATCHES</span><h2>{locale==="ar"?"الأدوات المناسبة":locale==="fr"?"Outils correspondants":"Matching tools"}</h2></div></div><div className="tool-grid">{tools.map(tool=><article className="tool-card" key={tool.id}><div className="tool-icon">✳</div><h3>{tool.tool_translations[0].name}</h3><p>{tool.tool_translations[0].tagline}</p>{tool.website_url && <a href={tool.website_url} target="_blank" rel="noreferrer">Visit website ↗</a>}</article>)}</div></section>}
-    <section id="categories" className="categories"><div className="section-head"><div><span className="kicker">THE AI LANDSCAPE</span><h2>{t.categories}</h2></div><span className="muted">12 fields · 3 languages</span></div><div className="category-grid">{(categories.length ? categories : []).map((c,i)=><a className="category-card" href={"#"+c.slug} key={c.id}><span className="category-icon">{icons[i] ?? "✳"}</span><span>{c.category_translations.find(x=>x.locale===locale)?.name ?? c.slug}</span><span className="arrow">↗</span></a>)}</div></section>
+    <section id="categories" className="categories"><div className="section-head"><div><span className="kicker">THE AI LANDSCAPE</span><h2>{t.categories}</h2></div><span className="muted">12 fields · 3 languages</span></div><div className="category-grid">{(categories.length ? categories : []).map((c,i)=><a className="category-card" href={"/categories/"+c.slug} key={c.id}><span className="category-icon">{icons[i] ?? "✳"}</span><span>{c.category_translations.find(x=>x.locale===locale)?.name ?? c.slug}</span><span className="arrow">↗</span></a>)}</div></section>
     <section id="how" className="how"><div className="section-head"><div><span className="kicker">THE ONLYAIPRO METHOD</span><h2>{t.popular}</h2></div></div><div className="steps"><article><span>01</span><h3>{t.step1}</h3><p>Start with your real task, not a list of product names.</p></article><article><span>02</span><h3>{t.step2}</h3><p>See pricing, language support, limitations, and verified sources.</p></article><article><span>03</span><h3>{t.step3}</h3><p>Make an informed choice with transparent, independent recommendations.</p></article></div></section>
     <footer><a className="brand" href="#"><span className="brand-mark">O</span>OnlyAiPro</a><span>Discover. Compare. Choose.</span><span>© {new Date().getFullYear()} OnlyAiPro</span></footer>
   </main>;
