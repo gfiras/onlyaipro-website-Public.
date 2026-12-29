@@ -35,5 +35,18 @@ class AppIntegrityTests(unittest.TestCase):
         duplicates = sorted({value for value in ids if ids.count(value) > 1})
         self.assertEqual([], duplicates, f"Duplicate HTML ids: {duplicates}")
 
+    def test_product_currency_is_explicit_and_preserved_in_editor(self):
+        self.assertIn('id="pCurrency"', SOURCE)
+        self.assertIn("$('pCurrency').value=v.currency||currency", SOURCE)
+        self.assertIn("currency:$('pCurrency').value", SOURCE)
+
+    def test_quantity_must_be_a_positive_integer(self):
+        self.assertIn("!Number.isInteger(payload.quantity)", SOURCE)
+        self.assertIn("payload.quantity<1", SOURCE)
+
+    def test_session_entry_is_guarded_against_duplicate_initialization(self):
+        self.assertIn("if(entering)return", SOURCE)
+        self.assertIn("finally{entering=false}", SOURCE)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
