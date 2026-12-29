@@ -1,0 +1,63 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+
+type Category = { id: string; slug: string; sort_order: number; category_translations: { locale: string; name: string }[] };
+type Tool = { id: string; slug: string; website_url: string | null; tool_translations: { name: string; tagline: string | null; locale: string }[] };
+
+const copy = {
+  en: { nav: "Discover", compare: "Compare", guides: "Guides", sign: "Sign in", eyebrow: "Find the right AI for the work that matters", title: "Less searching.\nBetter decisions.", sub: "Describe what you want to accomplish. Discover AI tools that fit your task, budget, and workflow.", placeholder: "e.g. I need to turn long videos into short social clips…", cta: "Find matching tools", categories: "Explore by category", popular: "A clearer way to choose", step1: "Describe your goal", step2: "Compare what matters", step3: "Choose with confidence", note: "Independent discovery. Clear sources. No paid ranking.", empty: "No matching published tools yet. Try a broader task.", loading: "Searching the catalog…", error: "Could not reach the catalog. Check the connection settings." },
+  fr: { nav: "Découvrir", compare: "Comparer", guides: "Guides", sign: "Connexion", eyebrow: "Trouvez l’IA adaptée à vos besoins", title: "Moins de recherche.\nDe meilleurs choix.", sub: "Décrivez votre objectif. Découvrez les outils IA adaptés à votre tâche, votre budget et votre méthode de travail.", placeholder: "Ex. : Je veux transformer de longues vidéos en clips courts…", cta: "Trouver des outils", categories: "Explorer par catégorie", popular: "Une façon plus claire de choisir", step1: "Décrivez votre objectif", step2: "Comparez l’essentiel", step3: "Choisissez en confiance", note: "Découverte indépendante. Sources claires. Aucun classement payant.", empty: "Aucun outil publié ne correspond. Essayez une recherche plus large.", loading: "Recherche dans le catalogue…", error: "Connexion au catalogue impossible. Vérifiez la configuration." },
+  ar: { nav: "اكتشف", compare: "قارن", guides: "الأدلة", sign: "دخول", eyebrow: "اعثر على الذكاء الاصطناعي المناسب لعملك", title: "بحث أقل.\nاختيارات أفضل.", sub: "صف ما تريد إنجازه، واكتشف أدوات الذكاء الاصطناعي المناسبة لمهمتك وميزانيتك وطريقة عملك.", placeholder: "مثال: أريد تحويل الفيديوهات الطويلة إلى مقاطع قصيرة…", cta: "اعثر على الأدوات", categories: "استكشف حسب المجال", popular: "طريقة أوضح للاختيار", step1: "صف هدفك", step2: "قارن ما يهمك", step3: "اختر بثقة", note: "اكتشاف مستقل. مصادر واضحة. لا ترتيب مدفوع.", empty: "لا توجد أدوات منشورة مطابقة بعد. جرّب وصفاً أوسع.", loading: "جارٍ البحث في الدليل…", error: "تعذر الاتصال بالدليل. تحقق من إعدادات الاتصال." }
+};
+
+const icons = ["✍", "✳", "▶", "◉", "⌘", "▧", "↗", "▥", "</>", "✓", "▱", "▦"];
+
+export default function Home() {
+  const [locale, setLocale] = useState<"en" | "fr" | "ar">("en");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [tools, setTools] = useState<Tool[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const t = copy[locale];
+  const rtl = locale === "ar";
+
+  const supabase: SupabaseClient | null = (() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    return url && key ? createClient(url, key) : null;
+  })();
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.from("categories").select("id,slug,sort_order,category_translations(locale,name)").eq("is_active", true).order("sort_order")
+      .then(({ data }) => setCategories((data ?? []) as Category[]));
+  }, []);
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    if (!query.trim() || !supabase) { setMessage(t.error); return; }
+    setLoading(true); setMessage("");
+    const { data, error } = await supabase.from("tool_translations")
+      .select("tool_id,name,tagline,locale,tools!inner(id,slug,website_url,status)")
+      .eq("locale", locale).eq("tools.status", "published")
+      .textSearch("search_document", query.trim(), { type: "websearch", config: "simple" }).limit(12);
+    setTools(error ? [] : (data ?? []).map((row: any) => ({ id: row.tools.id, slug: row.tools.slug, website_url: row.tools.website_url, tool_translations: [{ name: row.name, tagline: row.tagline, locale: row.locale }] })));
+    setMessage(error ? t.error : (data?.length ? "" : t.empty));
+    setLoading(false);
+  }
+
+  return <main dir={rtl ? "rtl" : "ltr"} className={rtl ? "rtl" : ""}>
+    <header className="topbar"><a className="brand" href="#"><span className="brand-mark">O</span>OnlyAiPro</a><nav><a href="#categories">{t.nav}</a><a href="#how">{t.compare}</a><a href="#how">{t.guides}</a></nav><div className="header-actions"><select aria-label="Language" value={locale} onChange={e => setLocale(e.target.value as "en"|"fr"|"ar")}><option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select><a className="signin" href="#search">{t.sign}</a></div></header>
+    <section className="hero"><div className="hero-copy"><div className="eyebrow"><span></span>{t.eyebrow}</div><h1>{t.title.split("\n").map((line,i)=><span key={i}>{line}{i===0?<br/>:null}</span>)}</h1><p>{t.sub}</p>
+      <form id="search" className="searchbox" onSubmit={search}><span className="search-icon">⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.placeholder}/><button disabled={loading}>{loading ? "…" : t.cta}<span>↗</span></button></form>
+      <div className="trustline"><span>✓</span>{t.note}</div></div><div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="orb-core">AI<span>✳</span></div><div className="float-card card-a"><b>✦</b><span>Discover</span></div><div className="float-card card-b"><b>◎</b><span>Compare</span></div><div className="float-card card-c"><b>↗</b><span>Choose</span></div><div className="spark s1">✳</div><div className="spark s2">✧</div></div></section>
+    {message && <div className="result-message" role="status">{message}</div>}
+    {tools.length > 0 && <section className="results"><div className="section-head"><div><span className="kicker">MATCHES</span><h2>{locale==="ar"?"الأدوات المناسبة":locale==="fr"?"Outils correspondants":"Matching tools"}</h2></div></div><div className="tool-grid">{tools.map(tool=><article className="tool-card" key={tool.id}><div className="tool-icon">✳</div><h3>{tool.tool_translations[0].name}</h3><p>{tool.tool_translations[0].tagline}</p>{tool.website_url && <a href={tool.website_url} target="_blank" rel="noreferrer">Visit website ↗</a>}</article>)}</div></section>}
+    <section id="categories" className="categories"><div className="section-head"><div><span className="kicker">THE AI LANDSCAPE</span><h2>{t.categories}</h2></div><span className="muted">12 fields · 3 languages</span></div><div className="category-grid">{(categories.length ? categories : []).map((c,i)=><a className="category-card" href={"#"+c.slug} key={c.id}><span className="category-icon">{icons[i] ?? "✳"}</span><span>{c.category_translations.find(x=>x.locale===locale)?.name ?? c.slug}</span><span className="arrow">↗</span></a>)}</div></section>
+    <section id="how" className="how"><div className="section-head"><div><span className="kicker">THE ONLYAIPRO METHOD</span><h2>{t.popular}</h2></div></div><div className="steps"><article><span>01</span><h3>{t.step1}</h3><p>Start with your real task, not a list of product names.</p></article><article><span>02</span><h3>{t.step2}</h3><p>See pricing, language support, limitations, and verified sources.</p></article><article><span>03</span><h3>{t.step3}</h3><p>Make an informed choice with transparent, independent recommendations.</p></article></div></section>
+    <footer><a className="brand" href="#"><span className="brand-mark">O</span>OnlyAiPro</a><span>Discover. Compare. Choose.</span><span>© {new Date().getFullYear()} OnlyAiPro</span></footer>
+  </main>;
+}
