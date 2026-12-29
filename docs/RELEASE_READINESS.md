@@ -9,8 +9,8 @@ This checklist separates verified behavior from work that still requires a real 
 - [x] Product cost, gross profit, and margin calculations were reported correct by the product owner.
 - [x] A second account showed an empty product list while the first account had a product.
 - [x] Static application checks passed on the baseline commit.
-- [ ] Direct cross-workspace object access has not yet been tested with two authenticated sessions.
-- [ ] Password recovery has not yet been verified end-to-end.
+- [x] Direct cross-workspace product UUID read/update/delete was simulated under the `authenticated` database role with account B's subject; all three operations affected zero rows. This is a database-role/RLS verification, not a browser-session penetration test.
+- [x] The product owner subsequently confirmed that password recovery works. This is a user-reported end-to-end result.
 - [ ] Mobile browser compatibility has not yet been verified across devices.
 - [ ] Backup and restore have not yet been rehearsed.
 - [ ] Production domain, legal terms, support process, and commercial pricing are not finalized.
@@ -70,7 +70,7 @@ order by grantee, privilege_type;
 
 ## Product and UX checks
 
-- [ ] Test add, edit, delete, search, CSV export, and CSV formula-injection protection.
+- [ ] Test add, edit, delete, search, CSV export, and CSV formula-injection protection in current release candidate.
 - [ ] Verify numeric validation for negative, empty, very large, and fractional values.
 - [ ] Verify mixed-currency reporting remains clearly separated and never sums unlike currencies.
 - [ ] Verify RTL Arabic, French, and English layouts on narrow and wide viewports.
@@ -88,3 +88,10 @@ order by grantee, privilege_type;
 ## Release gate
 
 A release is not ready until all security checks that require authenticated sessions have been executed, recovery and restore have been rehearsed, known warnings have an accepted mitigation, and the owner has approved the release candidate.
+
+
+## Follow-up verification (2026-12-29)
+
+- Owner confirmed both password recovery and second-account product-list isolation are now working.
+- A database-side RLS simulation used the second account's authenticated subject against the first account's product UUID. The observed row counts were: SELECT = 0, UPDATE = 0, DELETE = 0. The attempted writes were wrapped in a transaction and rolled back.
+- Regression checks were added for explicit product currency selection/preservation, positive integer quantities, and duplicate session-entry protection. The CI workflow has not yet reported a run for the latest commits; do not claim these new checks passed until CI executes them.
