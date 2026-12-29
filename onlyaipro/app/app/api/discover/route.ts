@@ -8,9 +8,13 @@ const normalize = (value: unknown, max = 180) =>
 export async function POST(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Catalog connection is not configured." }, { status: 503 });
 
-  let body: any;
+  let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
@@ -34,48 +38,48 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: "Catalog query failed." }, { status: 502 });
 
-  const terms = task.toLocaleLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter((term: string) => term.length > 2);
+  const terms = task.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
   const now = Date.now();
 
-  const ranked = (data ?? []).map((tool: any) => {
+  const ranked = (data ?? []).map((tool) => {
     const translation = tool.tool_translations?.[0];
     const searchableText = [translation?.name, translation?.tagline, translation?.description]
       .filter(Boolean).join(" ").toLocaleLowerCase();
 
-    const taskRows = (tool.tool_tasks ?? []).flatMap((link: any) =>
-      (link.tasks?.task_translations ?? []).filter((row: any) => row.locale === locale)
+    const taskRows = (tool.tool_tasks ?? []).flatMap((link) =>
+      (link.tasks?.task_translations ?? []).filter((row) => row.locale === locale)
     );
-    const taskMatch = taskRows.some((row: any) =>
-      [row.name, ...(row.synonyms ?? [])].some((value: string) =>
-        terms.some((term: string) => value.toLocaleLowerCase().includes(term))
+    const taskMatch = taskRows.some((row) =>
+      [row.name, ...(row.synonyms ?? [])].some((value) =>
+        terms.some((term) => value.toLocaleLowerCase().includes(term))
       )
     );
-    const textMatches = terms.filter((term: string) => searchableText.includes(term)).length;
+    const textMatches = terms.filter((term) => searchableText.includes(term)).length;
     const categorySlugs = (tool.tool_categories ?? [])
-      .map((link: any) => link.categories?.slug).filter(Boolean);
+      .map((link) => link.categories?.slug).filter(Boolean);
 
-    const languageRows = (tool.tool_languages ?? []).filter((row: any) =>
+    const languageRows = (tool.tool_languages ?? []).filter((row) =>
       (row.capability === "input" || row.capability === "output") && row.verification === "verified"
     );
-    const pricingRows = (tool.pricing_plans ?? []).filter((row: any) =>
+    const pricingRows = (tool.pricing_plans ?? []).filter((row) =>
       row.active && row.verification === "verified"
     );
-    const countryRows = (tool.tool_countries ?? []).filter((row: any) =>
+    const countryRows = (tool.tool_countries ?? []).filter((row) =>
       row.country_code === country && row.availability === "verified"
     );
 
-    const languageOK = !language || languageRows.some((row: any) =>
+    const languageOK = !language || languageRows.some((row) =>
       row.language_code.toLowerCase() === language.toLowerCase()
     );
-    const pricingOK = !pricing || pricingRows.some((row: any) => row.pricing === pricing);
+    const pricingOK = !pricing || pricingRows.some((row) => row.pricing === pricing);
     const countryOK = !country || countryRows.length > 0;
     const categoryOK = !category || categorySlugs.includes(category);
     const eligible = languageOK && pricingOK && countryOK && categoryOK;
 
     const latestCheck = (tool.tool_sources ?? [])
-      .map((source: any) => source.checked_at ? new Date(source.checked_at).getTime() : 0)
-      .filter((value: number) => Number.isFinite(value) && value > 0)
-      .reduce((latest: number, value: number) => Math.max(latest, value), 0);
+      .map((source) => source.checked_at ? new Date(source.checked_at).getTime() : 0)
+      .filter((value) => Number.isFinite(value) && value > 0)
+      .reduce((latest, value) => Math.max(latest, value), 0);
     const fresh = latestCheck > 0 && now - latestCheck <= 90 * 24 * 60 * 60 * 1000;
 
     const parts = {
@@ -88,7 +92,7 @@ export async function POST(request: NextRequest) {
       data_freshness: fresh ? 5 : 0
     };
 
-    const score = Object.values(parts).reduce((sum: number, value: number) => sum + value, 0);
+    const score = Object.values(parts).reduce((sum, value) => sum + value, 0);
     return {
       id: tool.id,
       slug: tool.slug,
@@ -99,15 +103,15 @@ export async function POST(request: NextRequest) {
       score,
       parts,
       eligible,
-      matched_tasks: taskRows.map((row: any) => row.name).filter(Boolean),
+      matched_tasks: taskRows.map((row) => row.name).filter(Boolean),
       categories: categorySlugs,
-      pricing: pricingRows.map((row: any) => row.pricing),
-      languages: languageRows.map((row: any) => row.language_code),
+      pricing: pricingRows.map((row) => row.pricing),
+      languages: languageRows.map((row) => row.language_code),
       data_freshness: fresh ? "checked_within_90_days" : "stale_or_unverified"
     };
   })
-    .filter((candidate: any) => candidate.eligible && candidate.score > 0)
-    .sort((a: any, b: any) => b.score - a.score)
+    .filter((candidate) => candidate.eligible && candidate.score > 0)
+    .sort((a, b) => b.score - a.score)
     .slice(0, 20);
 
   return NextResponse.json({
