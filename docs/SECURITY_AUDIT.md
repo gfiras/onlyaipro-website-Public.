@@ -69,3 +69,10 @@ Remaining configuration and verification:
 ## Tenant-isolation test interpretation
 
 The user answered "no" to whether account B can see account A's products. That is a passing result for the specific list-visibility test. It does not prove direct-ID read/update/delete isolation; those separate API-level tests remain outstanding.
+
+
+## Follow-up RLS verification (2026-12-29)
+
+A database-side simulation ran as role `authenticated` with account B's JWT subject and attempted to access account A's existing product UUID. Results: cross-workspace SELECT returned 0 rows; UPDATE returned 0 rows; DELETE returned 0 rows. The transaction was rolled back. This supports the current product-table RLS isolation policy. It is not a full penetration test and does not cover every table, storage, or browser/API edge case.
+
+The product owner also confirmed that password recovery works and that account B cannot see account A's product list. These are owner-reported browser results.
