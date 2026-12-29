@@ -4,7 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Category = { id: string; slug: string; sort_order: number; category_translations: { locale: string; name: string }[] };
-type Tool = { id: string; slug: string; website_url: string | null; score: number; verification: string; tool_translations: { name: string; tagline: string | null; locale: string }[] };\ntype DiscoverRow = { id: string; slug: string; website_url: string | null; score: number; verification: string; name: string; tagline: string | null };
+type Tool = { id: string; slug: string; website_url: string | null; score: number; verification: string; tool_translations: { name: string; tagline: string | null; locale: string }[] };
+type DiscoverRow = { id: string; slug: string; website_url: string | null; score: number; verification: string; name: string; tagline: string | null };
 
 const copy = {
   en: { nav: "Discover", compare: "Compare", guides: "Guides", sign: "Sign in", eyebrow: "Find the right AI for the work that matters", title: "Less searching.\nBetter decisions.", sub: "Describe what you want to accomplish. Discover AI tools that fit your task, budget, and workflow.", placeholder: "e.g. I need to turn long videos into short social clips…", cta: "Find matching tools", categories: "Explore by category", popular: "A clearer way to choose", step1: "Describe your goal", step2: "Compare what matters", step3: "Choose with confidence", note: "Independent discovery. Clear sources. No paid ranking.", empty: "No matching published tools yet. Try a broader task.", loading: "Searching the catalog…", error: "Could not reach the catalog. Check the connection settings." },
@@ -36,7 +37,7 @@ export default function Home() {
     if (!query.trim() || !supabase) { setMessage(t.error); return; }
     setLoading(true); setMessage("");
     const response = await fetch("/api/discover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: query.trim(), locale }) });
-    const payload = await response.json();
+    const payload = await response.json() as { results?: DiscoverRow[]; error?: string };
     const data = response.ok ? payload.results ?? [] : null;
     setTools(data ? (data as DiscoverRow[]).map((row) => ({ id: row.id, slug: row.slug, website_url: row.website_url, score: row.score, verification: row.verification, tool_translations: [{ name: row.name, tagline: row.tagline, locale }] })) : []);
     setMessage(!response.ok ? (payload.error ?? t.error) : (data?.length ? "" : t.empty));
