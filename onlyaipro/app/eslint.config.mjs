@@ -12,4 +12,5 @@ const eslintConfig = [
     ignores: [".next/**", "out/**", "build/**", "next-env.d.ts"],
   },
 ];
-\nexport default eslintConfig;\n
+
+export default eslintConfig;
