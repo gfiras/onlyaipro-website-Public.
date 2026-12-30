@@ -8,6 +8,8 @@ const normalize = (value: unknown, max = 180) =>
 
 export async function POST(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Catalog connection is not configured." }, { status: 503 });
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > 8_192) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
 
   let body: Record<string, unknown>;
   try {
