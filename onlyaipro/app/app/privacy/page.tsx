@@ -9,5 +9,5 @@ export default function PrivacyPage() {
     <h2>Administrator accounts</h2><p>Only authorized catalog administrators may sign in. Authentication is handled by Supabase Auth. Administrator sessions are stored by the browser authentication client. The service-role key is used only by server-side routes and must never be exposed to the browser.</p>
     <h2>Third-party AI processing</h2><p>The current discovery application does not send visitor task descriptions to an external AI model provider. It uses rule-based matching against the catalog.</p>
     <h2>External websites</h2><p>Tool profiles link to third-party vendor websites. Their privacy practices and terms are controlled by those providers, not OnlyAiPro.</p>
-    <h2>Contact</h2><p>For privacy questions or data requests, contact the OnlyAiPro operator through the contact channel published on the production website. This page must be reviewed and completed with the operator's legal contact details before launch.</p></section></main>;
+    <h2>Contact</h2><p>For privacy questions or data requests, contact the OnlyAiPro operator through the contact channel published on the production website. This page must be reviewed and completed with the operator&apos;s legal contact details before launch.</p></section></main>;
 }
