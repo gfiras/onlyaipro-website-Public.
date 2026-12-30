@@ -6,8 +6,6 @@ Standalone Next.js App Router application, isolated from the existing MarginOS p
 1. Install Node.js 22 or newer.
 2. Copy `.env.example` to `.env.local`.
 3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the dedicated OnlyAiPro Supabase project.
-4. Run `npm ci` (uses the committed lockfile).
-5. Run `npm run dev`.
 
 ## Validation
 - `npm run lint` — ESLint.
