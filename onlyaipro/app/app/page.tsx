@@ -36,12 +36,18 @@ export default function Home() {
     event.preventDefault();
     if (!query.trim() || !supabase) { setMessage(t.error); return; }
     setLoading(true); setMessage("");
-    const response = await fetch("/api/discover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: query.trim(), locale }) });
-    const payload = await response.json() as { results?: DiscoverRow[]; error?: string };
-    const data = response.ok ? payload.results ?? [] : null;
-    setTools(data ? (data as DiscoverRow[]).map((row) => ({ id: row.id, slug: row.slug, website_url: row.website_url, score: row.score, verification: row.verification, tool_translations: [{ name: row.name, tagline: row.tagline, locale }] })) : []);
-    setMessage(!response.ok ? (payload.error ?? t.error) : (data?.length ? "" : t.empty));
-    setLoading(false);
+    try {
+      const response = await fetch("/api/discover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: query.trim(), locale }) });
+      const payload = await response.json() as { results?: DiscoverRow[]; error?: string };
+      const data = response.ok ? payload.results ?? [] : null;
+      setTools(data ? data.map((row) => ({ id: row.id, slug: row.slug, website_url: row.website_url, score: row.score, verification: row.verification, tool_translations: [{ name: row.name, tagline: row.tagline, locale }] })) : []);
+      setMessage(!response.ok ? (payload.error ?? t.error) : (data?.length ? "" : t.empty));
+    } catch {
+      setTools([]);
+      setMessage(t.error);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return <main dir={rtl ? "rtl" : "ltr"} className={rtl ? "rtl" : ""}>
