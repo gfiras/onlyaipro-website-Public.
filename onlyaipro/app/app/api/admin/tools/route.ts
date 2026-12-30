@@ -95,6 +95,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "One or more selected tasks were not found." }, { status: 400 });
   }
 
+  const { data: existingTool, error: existingToolError } = await adminClient.from("tools")
+    .select("id,status").eq("slug", slug).maybeSingle();
+  if (existingToolError) return NextResponse.json({ error: "Could not check the existing listing." }, { status: 500 });
+  if (existingTool?.status === "published") {
+    return NextResponse.json({ error: "Published listings cannot be overwritten through draft intake." }, { status: 409 });
+  }
+
   const { data: tool, error: toolError } = await adminClient.from("tools")
     .upsert({ slug, website_url: websiteUrl, status: "draft", verification: "needs_review" }, { onConflict: "slug" })
     .select("id,slug").single();
