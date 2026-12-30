@@ -10,7 +10,8 @@ const authClient = supabaseUrl && publishableKey
   : null;
 
 type Locale = "en" | "fr" | "ar";
-type Draft = { name: string; tagline: string; description: string };\ntype DraftListing = { id: string; slug: string; website_url: string | null; tool_translations: { locale: string; name: string }[] };
+type Draft = { name: string; tagline: string; description: string };
+type DraftListing = { id: string; slug: string; website_url: string | null; tool_translations: { locale: string; name: string }[] };
 const emptyDraft = (): Record<Locale, Draft> => ({
   en: { name: "", tagline: "", description: "" },
   fr: { name: "", tagline: "", description: "" },
