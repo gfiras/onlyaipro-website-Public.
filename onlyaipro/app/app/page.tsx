@@ -27,6 +27,11 @@ export default function Home() {
   const rtl = locale === "ar";
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+  }, [locale]);
+
+  useEffect(() => {
     if (!supabase) return;
     supabase.from("categories").select("id,slug,sort_order,category_translations(locale,name)").eq("is_active", true).order("sort_order")
       .then(({ data }) => setCategories((data ?? []) as Category[]));
