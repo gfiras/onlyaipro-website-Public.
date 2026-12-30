@@ -30,8 +30,8 @@ Pricing, language capabilities, geographic availability, integrations and rating
 
 ## Admin access
 - Visit `/admin` and sign in with an existing Supabase Auth account.
-- The account must have `app_metadata.role = "admin"`; user-editable metadata is not accepted.
-- Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only environment secret. Never expose it to browser code.
+- Create the first administrator account in Supabase Dashboard → Authentication → Users, then set its trusted **App Metadata** to `{"role":"admin"}`. Do not use User Metadata; it is user-editable and not trusted.
+- Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only environment secret in the hosting provider. Never expose it to browser code or paste it into source control or chat.
 - Admin submissions create unpublished drafts with source references and taxonomy links. Publication remains a separate review action.
 
 ## Not yet production-ready
