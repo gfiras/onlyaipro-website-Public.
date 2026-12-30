@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 
@@ -49,7 +50,7 @@ export default function AdminPage() {
       .then((payload: { drafts?: DraftListing[] }) => { if (active) setDrafts(payload.drafts ?? []); })
       .catch(() => { if (active) setMessage("Could not load the draft review queue."); });
     return () => { active = false; };
-  }, [session?.access_token, isAdmin]);
+  }, [session, isAdmin]);
 
   async function publishDraft(draftSlug: string) {
     if (!session) return;
@@ -108,7 +109,7 @@ export default function AdminPage() {
   }
 
   return <main className="content-page admin-page">
-    <a href="/">← OnlyAiPro</a>
+    <Link href="/">← OnlyAiPro</Link>
     <span className="kicker">PRIVATE WORKSPACE</span>
     <h1>Catalog administration</h1>
     <p className="lead">Only approved administrator accounts can create draft listings. New records remain unpublished until separately reviewed.</p>
