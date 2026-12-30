@@ -39,7 +39,6 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: "Catalog query failed." }, { status: 502 });
 
-  const terms = task.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
   const now = Date.now();
 
   const ranked = (data ?? []).map((tool) => {
