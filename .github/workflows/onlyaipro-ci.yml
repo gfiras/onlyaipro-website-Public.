@@ -45,5 +45,14 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
+          NEXT_PUBLIC_SITE_URL: https://onlyaipro.com
+      - name: Build Cloudflare Workers bundle
+        run: npm run build:worker
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
+          NEXT_PUBLIC_SITE_URL: https://onlyaipro.com
+      - name: Validate Wrangler deployment package
+        run: npx wrangler deploy --dry-run
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
