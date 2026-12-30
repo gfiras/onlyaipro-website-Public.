@@ -20,14 +20,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (toolError || !tool || tool.status !== "draft") return NextResponse.json({ error: "Draft listing not found." }, { status: 404 });
 
   const [translations, sources, categories, tasks] = await Promise.all([
-    adminClient.from("tool_translations").select("locale").eq("tool_id", tool.id),
-    adminClient.from("tool_sources").select("id").eq("tool_id", tool.id).eq("reliability", "official"),
+    adminClient.from("tool_translations").select("locale,name,tagline,description").eq("tool_id", tool.id),
+    adminClient.from("tool_sources").select("id,checked_at").eq("tool_id", tool.id).eq("reliability", "official"),
     adminClient.from("tool_categories").select("category_id").eq("tool_id", tool.id),
     adminClient.from("tool_tasks").select("task_id").eq("tool_id", tool.id)
   ]);
   const locales = new Set((translations.data ?? []).map((row) => row.locale));
   if (translations.error || !["en", "fr", "ar"].every((locale) => locales.has(locale)) ||
-      sources.error || !sources.data?.length || categories.error || !categories.data?.length ||
+      !(translations.data ?? []).every((row) => row.name?.trim() && row.tagline?.trim() && row.description?.trim()) ||
+      sources.error || !sources.data?.some((source) => source.checked_at) || categories.error || !categories.data?.length ||
       tasks.error || !tasks.data?.length) {
     return NextResponse.json({ error: "The draft is incomplete. Add all translations, official evidence, category and task mappings." }, { status: 400 });
   }
