@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { calculateTaskFit } from "@/lib/recommendations";
 
@@ -59,12 +60,41 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("tools")
-    .select("id,slug,website_url,verification,tool_translations!inner(locale,name,tagline,description),tool_categories(categories(slug)),tool_tasks(relevance,tasks(slug,task_translations(locale,name,synonyms))),pricing_plans(pricing,verification,active),tool_languages(language_code,capability,verification),tool_countries(country_code,availability),tool_sources(checked_at,reliability)")
+    .select("id,slug,website_url,verification,tool_translations!inner(locale,name,tagline,description),tool_categories(categories(slug)),tool_tasks(relevance,tasks(slug,task_translations(locale,name,synonyms))),pricing_plans(pricing,verification,active),tool_languages(language_code,capability,verification),tool_countries(country_code,availability)")
     .eq("status", "published")
     .eq("tool_translations.locale", locale)
     .limit(100);
 
   if (error) return NextResponse.json({ error: "Catalog query failed." }, { status: 502 });
+
+  // Evidence timestamps are intentionally not readable by public API roles.
+  // Fetch only the freshness metadata server-side with the service-role key.
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!serviceRoleKey || !supabaseUrl) {
+    return NextResponse.json({ error: "Catalog verification service is not configured." }, { status: 503 });
+  }
+  const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const toolIds = (data ?? []).map((tool) => tool.id);
+  const evidenceByTool = new Map<string, number>();
+  if (toolIds.length > 0) {
+    const { data: evidenceRows, error: evidenceError } = await serviceClient
+      .from("tool_sources")
+      .select("tool_id,checked_at")
+      .in("tool_id", toolIds)
+      .eq("reliability", "official");
+    if (evidenceError) {
+      return NextResponse.json({ error: "Catalog verification query failed." }, { status: 502 });
+    }
+    for (const row of evidenceRows ?? []) {
+      const checkedAt = row.checked_at ? new Date(row.checked_at).getTime() : 0;
+      if (Number.isFinite(checkedAt) && checkedAt > (evidenceByTool.get(row.tool_id) ?? 0)) {
+        evidenceByTool.set(row.tool_id, checkedAt);
+      }
+    }
+  }
 
   const now = Date.now();
 
@@ -111,10 +141,7 @@ export async function POST(request: NextRequest) {
     const taskOK = taskFit.eligible;
     const eligible = taskOK && languageOK && pricingOK && countryOK && categoryOK;
 
-    const latestCheck = (tool.tool_sources ?? [])
-      .map((source) => source.checked_at ? new Date(source.checked_at).getTime() : 0)
-      .filter((value) => Number.isFinite(value) && value > 0)
-      .reduce((latest, value) => Math.max(latest, value), 0);
+    const latestCheck = evidenceByTool.get(tool.id) ?? 0;
     const fresh = latestCheck > 0 && now - latestCheck <= 90 * 24 * 60 * 60 * 1000;
 
     const parts = {
