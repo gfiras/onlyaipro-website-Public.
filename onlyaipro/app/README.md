@@ -13,6 +13,7 @@ Standalone Next.js App Router application, isolated from the existing MarginOS p
 - `npm run lint` — ESLint.
 - `npm run typecheck` — TypeScript validation.
 - `npm run test` — recommendation scoring regression tests.
+- `npm run test:e2e` — Playwright route smoke tests and axe accessibility check (requires a production build and Chromium).
 - `npm audit` — dependency security audit.
 - `npm run build` — production build.
 
