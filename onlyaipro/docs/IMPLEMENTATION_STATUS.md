@@ -11,8 +11,8 @@ Last verified: 2026-12-30
 - No invented prices, ratings, language support, integrations or geographic availability.
 - Standalone Next.js 15 / TypeScript app, English/French/Arabic landing page, RTL support, category browsing, tool details, comparison, guides, About, Privacy, Terms and Editorial Policy pages.
 - Discovery API uses a shared, tested task-fit helper, task synonyms, hard eligibility filters, transparent weighted scoring and 90-day evidence freshness.
-- Private admin workspace with Supabase Auth and trusted `app_metadata.role=admin` checks; service-role operations stay server-side. Admin submissions create drafts and a separate reviewed publish action checks all three locales, official evidence and taxonomy links.
-- Five recommendation regression tests.
+- Private admin workspace with Supabase Auth and trusted `app_metadata.role=admin` checks; service-role operations stay server-side. Admin submissions create drafts and a separate reviewed publish action checks complete EN/FR/AR content, dated official evidence and taxonomy links.
+- Five recommendation regression tests and Playwright browser smoke/accessibility tests for primary routes and homepage contrast.
 - CI generates and commits `package-lock.json`, then uses `npm ci`, ESLint, TypeScript, tests, blocking npm audit and production build.
 
 ## Verified
@@ -21,7 +21,7 @@ Last verified: 2026-12-30
 - All 20 public tables have RLS enabled.
 - Anonymous role can read published tools/evidence; cannot insert/update tools or read/write private search sessions.
 - Zero remaining unindexed foreign keys in the public schema.
-- Supabase security, performance and health issue checks returned no warnings.
+- Supabase critical and warning issue checks are clean. Info-only notes are intentional: six private operational tables have RLS but no public policies/privileges; 22 indexes are currently unused on a new, low-volume catalog, including indexes retained for foreign-key integrity.
 - Dependency audit returned zero vulnerabilities after the PostCSS override.
 - GitHub Actions run 109 passed install, lint, TypeScript, tests, npm audit and production build on the same app source. A new clean `npm ci` run is validating the isolated release branch and generated lockfile.
 
