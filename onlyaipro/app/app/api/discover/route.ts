@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
+import { calculateTaskFit } from "@/lib/recommendations";
 
 const allowedLocales = new Set(["en", "fr", "ar"]);
 const normalize = (value: unknown, max = 180) =>
@@ -53,12 +54,11 @@ export async function POST(request: NextRequest) {
         (taskRecord.task_translations ?? []).filter((row) => row.locale === locale)
       );
     });
-    const taskMatch = taskRows.some((row) =>
-      [row.name, ...(row.synonyms ?? [])].some((value) =>
-        terms.some((term) => value.toLocaleLowerCase().includes(term))
-      )
+    const taskFit = calculateTaskFit(
+      task,
+      taskRows.flatMap((row) => [row.name, ...(row.synonyms ?? [])]).filter(Boolean),
+      searchableText
     );
-    const textMatches = terms.filter((term) => searchableText.includes(term)).length;
     const categorySlugs = (tool.tool_categories ?? [])
       .flatMap((link) => {
         const categoryRelation = link.categories;
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
     const pricingOK = !pricing || pricingRows.some((row) => row.pricing === pricing);
     const countryOK = !country || countryRows.length > 0;
     const categoryOK = !category || categorySlugs.includes(category);
-    const taskOK = taskMatch || textMatches > 0;
+    const taskOK = taskFit.eligible;
     const eligible = taskOK && languageOK && pricingOK && countryOK && categoryOK;
 
     const latestCheck = (tool.tool_sources ?? [])
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     const fresh = latestCheck > 0 && now - latestCheck <= 90 * 24 * 60 * 60 * 1000;
 
     const parts = {
-      task_fit: taskMatch ? 30 : Math.min(24, textMatches * 6),
+      task_fit: taskFit.score,
       budget_fit: pricing ? (pricingOK ? 20 : 0) : 20,
       language_fit: language ? (languageOK ? 15 : 0) : 15,
       ease_of_use: translation?.description ? 10 : translation?.tagline ? 6 : 0,
