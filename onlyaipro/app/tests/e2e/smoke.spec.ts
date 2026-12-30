@@ -10,8 +10,8 @@ test("homepage exposes discovery and legal navigation", async ({ page }) => {
 
 test("primary information pages render", async ({ page }) => {
   for (const [path, heading] of [
-    ["/about", /About/i],
-    ["/guides", /Guides/i],
+    ["/about", /Independent AI discovery/i],
+    ["/guides", /Practical guides/i],
     ["/privacy", /Privacy notice/i],
     ["/terms", /Terms of use/i],
     ["/editorial-policy", /Editorial and verification policy/i]
