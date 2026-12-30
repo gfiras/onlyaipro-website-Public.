@@ -33,8 +33,11 @@ export default function Home() {
   }[locale];
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("locale");
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("locale");
+    const task = params.get("task");
     if (requested && ["en", "fr", "ar"].includes(requested)) setLocale(requested as "en" | "fr" | "ar");
+    if (task) setQuery(task);
   }, []);
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export default function Home() {
   }
 
   return <main dir={rtl ? "rtl" : "ltr"} className={rtl ? "rtl" : ""}>
-    <header className="topbar" id="top"><a className="brand" href="#top"><span className="brand-mark">O</span>OnlyAiPro</a><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(open => !open)}><span></span><span></span><span></span></button><nav id="primary-navigation" className={menuOpen ? "primary-nav is-open" : "primary-nav"} aria-label="Main navigation"><a href="#top" onClick={() => setMenuOpen(false)}>{navLabels[0]}</a><a href="#search" onClick={() => setMenuOpen(false)}>{navLabels[1]}</a><a href="#categories" onClick={() => setMenuOpen(false)}>{navLabels[2]}</a><a href="#search" onClick={() => setMenuOpen(false)}>{navLabels[3]}</a><a href={`/compare?locale=${locale}`}>{navLabels[4]}</a><a href={`/guides?locale=${locale}`}>{navLabels[5]}</a><a href={`/about?locale=${locale}`}>{navLabels[6]}</a></nav><div className="header-actions"><select aria-label="Language" value={locale} onChange={e => { setLocale(e.target.value as "en"|"fr"|"ar"); setMenuOpen(false); }}><option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select></div></header>
+    <header className="topbar" id="top"><a className="brand" href="#top"><span className="brand-mark">O</span>OnlyAiPro</a><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(open => !open)}><span></span><span></span><span></span></button><nav id="primary-navigation" className={menuOpen ? "primary-nav is-open" : "primary-nav"} aria-label="Main navigation"><a href="#top" onClick={() => setMenuOpen(false)}>{navLabels[0]}</a><a href="#search" onClick={() => setMenuOpen(false)}>{navLabels[1]}</a><a href="#categories" onClick={() => setMenuOpen(false)}>{navLabels[2]}</a><a href={`/tasks?locale=${locale}`} onClick={() => setMenuOpen(false)}>{navLabels[3]}</a><a href={`/compare?locale=${locale}`}>{navLabels[4]}</a><a href={`/guides?locale=${locale}`}>{navLabels[5]}</a><a href={`/about?locale=${locale}`}>{navLabels[6]}</a></nav><div className="header-actions"><select aria-label="Language" value={locale} onChange={e => { setLocale(e.target.value as "en"|"fr"|"ar"); setMenuOpen(false); }}><option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select></div></header>
     <section className="hero"><div className="hero-copy"><div className="eyebrow"><span></span>{t.eyebrow}</div><h1>{t.title.split("\n").map((line,i)=><span key={i}>{line}{i===0?<br/>:null}</span>)}</h1><p>{t.sub}</p>
       <form id="search" className="searchbox" onSubmit={search}><span className="search-icon">⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.placeholder} aria-label={t.placeholder}/><button disabled={loading}>{loading ? "…" : t.cta}<span>↗</span></button></form>
       <div className="trustline"><span>✓</span>{t.note}</div></div><div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="orb-core">AI<span>✳</span></div><div className="float-card card-a"><b>✦</b><span>Discover</span></div><div className="float-card card-b"><b>◎</b><span>Compare</span></div><div className="float-card card-c"><b>↗</b><span>Choose</span></div><div className="spark s1">✳</div><div className="spark s2">✧</div></div></section>
