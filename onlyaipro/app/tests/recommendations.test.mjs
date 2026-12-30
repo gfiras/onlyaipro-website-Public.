@@ -55,3 +55,17 @@ test("unknown pricing and language do not earn matching preference points", () =
   assert.equal(result.parts.budget_fit, 0);
   assert.equal(result.parts.language_fit, 0);
 });
+
+test("hard task eligibility rejects tools with no task or text match", async () => {
+  const { calculateTaskFit } = await import("../lib/recommendations.ts");
+  const result = calculateTaskFit("translate a contract", ["Create presentations", "Pitch decks"], "slides and visual storytelling");
+  assert.equal(result.eligible, false);
+  assert.equal(result.score, 0);
+});
+
+test("task taxonomy synonyms can produce a full task-fit score", async () => {
+  const { calculateTaskFit } = await import("../lib/recommendations.ts");
+  const result = calculateTaskFit("make a pitch deck", ["Create presentations", "pitch decks"], "presentation software");
+  assert.equal(result.eligible, true);
+  assert.equal(result.score, 30);
+});
