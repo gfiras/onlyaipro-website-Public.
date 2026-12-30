@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 type Item = { id:string; slug:string; website_url:string|null; tool_translations:{name:string;tagline:string|null}[]; pricing_plans:{plan_name:string;pricing:string;amount:number|null;currency:string|null;billing_interval:string|null;verification:string}[]; tool_languages:{language_code:string;capability:string;verification:string}[]; verification:string };
 function CompareContent() {
- const params=useSearchParams(); const idsParam=params.get("ids") ?? ""; const ids=idsParam.split(",").filter(Boolean).slice(0,5);
+ const params=useSearchParams(); const idsParam=params.get("ids") ?? "";
  const [items,setItems]=useState<Item[]>([]); const [error,setError]=useState("");
  useEffect(()=>{const ids=idsParam.split(",").filter(Boolean).slice(0,5);if(!supabase||ids.length<2){setError("Choose between two and five published tools to compare.");return;}
  supabase.from("tools").select("id,slug,website_url,verification,tool_translations!inner(name,tagline,locale),pricing_plans(plan_name,pricing,amount,currency,billing_interval,verification),tool_languages(language_code,capability,verification)").in("id",ids).eq("status","published").eq("tool_translations.locale","en").then(({data,error})=>{if(error)setError("Comparison could not be loaded.");else setItems((data??[]) as Item[]);});
