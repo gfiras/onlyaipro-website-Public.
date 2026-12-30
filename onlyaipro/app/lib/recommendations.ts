@@ -44,3 +44,17 @@ export function scoreCandidate(tool: Candidate, prefs: Preferences) {
 
   return { score: Object.values(parts).reduce((sum, value) => sum + value, 0), parts };
 }
+
+export function calculateTaskFit(query: string, labels: string[], searchableText: string) {
+  const terms = query.toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter((term) => term.length > 2);
+  const taskMatch = labels.some((label) =>
+    terms.some((term) => label.toLowerCase().includes(term))
+  );
+  const textMatches = terms.filter((term) => searchableText.toLowerCase().includes(term)).length;
+  return {
+    eligible: terms.length > 0 && (taskMatch || textMatches > 0),
+    score: taskMatch ? 30 : Math.min(24, textMatches * 6),
+    taskMatch,
+    textMatches
+  };
+}
