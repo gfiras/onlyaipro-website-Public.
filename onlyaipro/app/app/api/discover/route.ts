@@ -46,9 +46,13 @@ export async function POST(request: NextRequest) {
     const searchableText = [translation?.name, translation?.tagline, translation?.description]
       .filter(Boolean).join(" ").toLocaleLowerCase();
 
-    const taskRows = (tool.tool_tasks ?? []).flatMap((link) =>
-      (link.tasks?.[0]?.task_translations ?? []).filter((row) => row.locale === locale)
-    );
+    const taskRows = (tool.tool_tasks ?? []).flatMap((link) => {
+      const taskRelation = link.tasks;
+      const taskRecords = Array.isArray(taskRelation) ? taskRelation : taskRelation ? [taskRelation] : [];
+      return taskRecords.flatMap((taskRecord) =>
+        (taskRecord.task_translations ?? []).filter((row) => row.locale === locale)
+      );
+    });
     const taskMatch = taskRows.some((row) =>
       [row.name, ...(row.synonyms ?? [])].some((value) =>
         terms.some((term) => value.toLocaleLowerCase().includes(term))
@@ -56,7 +60,11 @@ export async function POST(request: NextRequest) {
     );
     const textMatches = terms.filter((term) => searchableText.includes(term)).length;
     const categorySlugs = (tool.tool_categories ?? [])
-      .flatMap((link) => (link.categories ?? []).map((item) => item.slug)).filter(Boolean);
+      .flatMap((link) => {
+        const categoryRelation = link.categories;
+        const categoryRecords = Array.isArray(categoryRelation) ? categoryRelation : categoryRelation ? [categoryRelation] : [];
+        return categoryRecords.map((item) => item.slug);
+      }).filter(Boolean);
 
     const languageRows = (tool.tool_languages ?? []).filter((row) =>
       (row.capability === "input" || row.capability === "output") && row.verification === "verified"
