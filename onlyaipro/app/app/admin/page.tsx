@@ -27,7 +27,8 @@ export default function AdminPage() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [categorySlug, setCategorySlug] = useState("chatbots-assistants");
   const [taskSlugs, setTaskSlugs] = useState("research-information");
-  const [translations, setTranslations] = useState(emptyDraft);\n  const [drafts, setDrafts] = useState<DraftListing[]>([]);
+  const [translations, setTranslations] = useState(emptyDraft);
+  const [drafts, setDrafts] = useState<DraftListing[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
