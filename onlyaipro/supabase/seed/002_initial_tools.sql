@@ -1,0 +1,131 @@
+-- Reproducible, idempotent starter catalog seed. No pricing or language-support claims are seeded.
+
+insert into public.tools(slug,website_url,status,verification,published_at) values
+('chatgpt','https://chatgpt.com/','published','verified',now()),
+('perplexity','https://www.perplexity.ai/','published','verified',now()),
+('github-copilot','https://github.com/features/copilot','published','verified',now()),
+('gamma','https://gamma.app/','published','verified',now()),
+('canva-ai','https://www.canva.com/','published','verified',now()),
+('zapier','https://zapier.com/','published','verified',now()),
+('runway','https://runwayml.com/','published','verified',now()),
+('claude','https://claude.ai/','published','verified',now()),
+('replit-agent','https://replit.com/','published','verified',now()),
+('adobe-firefly','https://www.adobe.com/products/firefly.html','published','verified',now()),
+('elevenlabs','https://elevenlabs.io/','published','verified',now()),
+('cursor','https://cursor.com/','published','verified',now()),
+('notion-ai','https://www.notion.com/product/ai','published','verified',now())
+on conflict(slug) do update set website_url=excluded.website_url,status=excluded.status,verification=excluded.verification,published_at=coalesce(public.tools.published_at,excluded.published_at);
+
+insert into public.tool_translations(tool_id,locale,localized_slug,name,tagline,description)
+select t.id,v.locale,v.localized_slug,v.name,v.tagline,v.description from (values
+('chatgpt','en','chatgpt','ChatGPT','Conversational AI assistant for writing, learning, analysis and creative work.','ChatGPT supports natural-language assistance across question answering, explanations, drafting, rewriting, summarization, translation, reasoning, image work, file and audio workflows. Capabilities vary by plan and settings.'),
+('chatgpt','fr','chatgpt','ChatGPT','Assistant conversationnel pour rédiger, apprendre et analyser.','ChatGPT aide à répondre aux questions, expliquer, rédiger, reformuler, résumer, traduire et raisonner. Les fonctions varient selon le forfait et les paramètres.'),
+('chatgpt','ar','chatgpt','ChatGPT','مساعد ذكاء اصطناعي للمحادثة والكتابة والتعلم والتحليل.','يساعد ChatGPT في الإجابة عن الأسئلة والشرح والكتابة وإعادة الصياغة والتلخيص والترجمة والاستدلال. تختلف الإمكانات حسب الخطة والإعدادات.'),
+('perplexity','en','perplexity','Perplexity','Web-grounded answer engine with cited sources.','Perplexity searches the web, identifies sources and synthesizes information into direct answers with citations. Users are encouraged to verify important claims against the cited sources.'),
+('perplexity','fr','perplexity','Perplexity','Moteur de réponses web avec sources citées.','Perplexity recherche sur le Web, identifie des sources et synthétise les informations en réponses directes avec citations.'),
+('perplexity','ar','perplexity','Perplexity','محرك إجابات يبحث في الويب ويعرض مصادر الاستشهاد.','يبحث Perplexity في الويب ويحدد المصادر ثم يجمع المعلومات في إجابات مباشرة مدعومة بالاستشهادات.'),
+('github-copilot','en','github-copilot','GitHub Copilot','AI coding assistant integrated with developer workflows.','GitHub Copilot assists with code suggestions, codebase questions, task execution and code review across supported development environments. Available capabilities depend on plan and organization policy.'),
+('github-copilot','fr','github-copilot','GitHub Copilot','Assistant de programmation intégré aux outils de développement.','GitHub Copilot propose du code, répond aux questions sur un dépôt et aide à réaliser des tâches et des revues de code.'),
+('github-copilot','ar','github-copilot','GitHub Copilot','مساعد برمجي مدمج في بيئات تطوير البرمجيات.','يساعد GitHub Copilot في اقتراح الشيفرات وفهم المستودعات وتنفيذ المهام ومراجعة التغييرات البرمجية.'),
+('gamma','en','gamma','Gamma','AI platform for presentations, documents and visual communication.','Gamma turns notes, drafts and ideas into presentations, documents and other visual communication materials that users can edit and share.'),
+('gamma','fr','gamma','Gamma','Plateforme IA pour présentations et documents.','Gamma transforme des notes et des idées en présentations et documents visuels modifiables et partageables.'),
+('gamma','ar','gamma','Gamma','منصة ذكاء اصطناعي لإنشاء العروض والمستندات.','يحوّل Gamma الملاحظات والمسودات والأفكار إلى عروض تقديمية ومستندات ومواد مرئية قابلة للتعديل والمشاركة.'),
+('canva-ai','en','canva-ai','Canva AI','AI-assisted design and content creation inside Canva.','Canva AI helps users create and edit designs, images and videos, and generate or refine presentations and social content. Feature availability and usage limits depend on plan.'),
+('canva-ai','fr','canva-ai','Canva AI','Création et retouche visuelles assistées par IA.','Canva AI aide à créer et modifier des designs, images, vidéos, présentations et contenus sociaux. Les limites dépendent du forfait.'),
+('canva-ai','ar','canva-ai','Canva AI','إنشاء التصاميم والمحتوى وتحريرهما بمساعدة الذكاء الاصطناعي.','يساعد Canva AI على إنشاء التصاميم والصور والفيديوهات والعروض والمحتوى الاجتماعي وتحريرها. تختلف المزايا والحدود حسب الخطة.'),
+('zapier','en','zapier','Zapier','Workflow automation connecting apps and AI agents.','Zapier connects apps and automates repeatable workflows triggered by app events, schedules or webhooks, with AI-assisted workflow building and agent integrations.'),
+('zapier','fr','zapier','Zapier','Automatisation des flux de travail entre applications.','Zapier relie des applications et automatise des processus déclenchés par des événements, des horaires ou des webhooks.'),
+('zapier','ar','zapier','Zapier','أتمتة سير العمل وربط التطبيقات والوكلاء الذكيين.','يربط Zapier التطبيقات ويؤتمت المهام المتكررة عند وقوع أحداث أو وفق جداول زمنية أو إشعارات ويب.'),
+('runway','en','runway','Runway','Generative AI tools for video and creative production.','Runway provides generative video tools and workflows for creating video content from supported inputs and modes.'),
+('runway','fr','runway','Runway','Outils d’IA générative pour la vidéo et la création.','Runway propose des outils vidéo génératifs et des flux de création à partir de différentes entrées.'),
+('runway','ar','runway','Runway','أدوات ذكاء اصطناعي توليدي للفيديو والإنتاج الإبداعي.','يوفر Runway أدوات فيديو توليدي ومسارات عمل لإنشاء محتوى مرئي باستخدام مدخلات وأنماط مدعومة.'),
+('claude','en','claude','Claude','AI assistant for research, writing and multi-step knowledge work.','Claude is an AI assistant available through chat and work-oriented products for research, drafting, document analysis and coding-related workflows. Product capabilities depend on the product and plan.'),
+('claude','fr','claude','Claude','Assistant IA pour la recherche, la rédaction et l’analyse.','Claude est un assistant IA pour la recherche, la rédaction, l’analyse de documents et certains flux de travail liés au code.'),
+('claude','ar','claude','Claude','مساعد ذكاء اصطناعي للبحث والكتابة والعمل المعرفي.','Claude مساعد ذكاء اصطناعي يدعم البحث والصياغة وتحليل المستندات وبعض مسارات العمل المتعلقة بالبرمجة.'),
+('replit-agent','en','replit-agent','Replit Agent','Build applications and digital projects from natural-language instructions.','Replit Agent turns plain-language ideas into applications and projects, helping plan, build, test and deploy them with integrated development services. Available modes and usage depend on plan.'),
+('replit-agent','fr','replit-agent','Replit Agent','Création d’applications à partir d’instructions en langage naturel.','Replit Agent transforme des idées formulées en langage naturel en applications et projets, avec des outils intégrés de planification, de création, de test et de déploiement.'),
+('replit-agent','ar','replit-agent','Replit Agent','إنشاء التطبيقات والمشاريع من تعليمات مكتوبة بلغة طبيعية.','يحوّل Replit Agent الأفكار المكتوبة بلغة طبيعية إلى تطبيقات ومشاريع، ويساعد في التخطيط والبناء والاختبار والنشر باستخدام خدمات تطوير مدمجة.'),
+('adobe-firefly','en','adobe-firefly','Adobe Firefly','Generative creative studio for images, video, audio and vector graphics.','Adobe Firefly creates and edits images, videos, audio and vector graphics from text prompts and other inputs, with controls for refining creative results.'),
+('adobe-firefly','fr','adobe-firefly','Adobe Firefly','Studio créatif génératif pour images, vidéos et audio.','Adobe Firefly crée et modifie des images, vidéos, fichiers audio et graphiques vectoriels à partir de textes et d’autres entrées.'),
+('adobe-firefly','ar','adobe-firefly','Adobe Firefly','استوديو إبداعي توليدي للصور والفيديو والصوت.','ينشئ Adobe Firefly الصور والفيديو والصوت والرسومات المتجهة ويحررها انطلاقاً من الأوامر النصية ومدخلات أخرى.'),
+('elevenlabs','en','elevenlabs','ElevenLabs','AI voice, speech, dubbing and audio generation tools.','ElevenLabs provides text-to-speech, speech-to-text, voice cloning, voice agents and generative audio through web products and developer tools.'),
+('elevenlabs','fr','elevenlabs','ElevenLabs','Outils IA pour la voix, la parole et la génération audio.','ElevenLabs propose la synthèse et la transcription vocales, le clonage de voix, les agents vocaux et la génération audio.'),
+('elevenlabs','ar','elevenlabs','ElevenLabs','أدوات ذكاء اصطناعي للصوت والكلام والدبلجة.','يوفر ElevenLabs تحويل النص إلى كلام، وتحويل الكلام إلى نص، واستنساخ الصوت، والوكلاء الصوتيين وتوليد الصوت.'),
+('cursor','en','cursor','Cursor','AI-first code editor and agentic software development environment.','Cursor combines an AI-powered code editor with agents that can work across code, terminal and supported external surfaces to help implement software tasks.'),
+('cursor','fr','cursor','Cursor','Éditeur de code IA et environnement de développement agentique.','Cursor associe un éditeur de code assisté par IA à des agents capables d’intervenir sur le code et les outils de développement.'),
+('cursor','ar','cursor','Cursor','محرر شيفرات مدعوم بالذكاء الاصطناعي وبيئة تطوير وكيلة.','يجمع Cursor بين محرر شيفرات مدعوم بالذكاء الاصطناعي ووكلاء يساعدون على تنفيذ مهام تطوير البرمجيات.'),
+('notion-ai','en','notion-ai','Notion AI','AI teammate built into Notion pages, docs, tasks and databases.','Notion AI works within Notion content and, when enabled, connected apps to help create and edit pages and databases, answer questions and automate recurring team tasks.'),
+('notion-ai','fr','notion-ai','Notion AI','Assistant IA intégré aux pages, documents et bases Notion.','Notion AI s’intègre aux pages, documents et bases de données Notion pour créer, modifier, répondre aux questions et automatiser certaines tâches.'),
+('notion-ai','ar','notion-ai','Notion AI','مساعد ذكاء اصطناعي مدمج في صفحات Notion ومستنداته وقواعد بياناته.','يعمل Notion AI داخل صفحات ومستندات وقواعد بيانات Notion للمساعدة في الإنشاء والتحرير والإجابة عن الأسئلة وأتمتة المهام المتكررة.')) as v(slug,locale,localized_slug,name,tagline,description) join public.tools t on t.slug=v.slug
+on conflict(tool_id,locale) do update set localized_slug=excluded.localized_slug,name=excluded.name,tagline=excluded.tagline,description=excluded.description;
+
+insert into public.tool_sources(tool_id,source_type,source_url,supports_claims,reliability,checked_at)
+select t.id,v.source_type,v.source_url,v.supports_claims,v.reliability,now() from (values
+('chatgpt','official','https://help.openai.com/en/articles/9260256-chatgpt-capabilities-overview',array['product_identity','core_capabilities'],'official'),
+('perplexity','official','https://www.perplexity.ai/help-center/en/articles/10354917-what-is-an-answer-engine-and-how-does-perplexity-work-as-one',array['product_identity','core_capabilities'],'official'),
+('github-copilot','official','https://docs.github.com/en/copilot/get-started/about-github-copilot',array['product_identity','core_capabilities'],'official'),
+('gamma','official','https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started',array['product_identity','core_capabilities'],'official'),
+('canva-ai','official','https://www.canva.com/help/using-canva-ai/',array['product_identity','core_capabilities'],'official'),
+('zapier','official','https://docs.zapier.com/zaps/what-is-zapier',array['product_identity','core_capabilities'],'official'),
+('runway','official','https://help.runwayml.com/hc/en-us/articles/37425232841875-Getting-Started-with-Generative-Video',array['product_identity','core_capabilities'],'official'),
+('claude','official','https://www-cdn.anthropic.com/files/4zrzovbb/website/34783bca828d7fa331f515ced26f1c9232151b2c.pdf',array['product_identity','core_capabilities'],'official'),
+('replit-agent','official','https://docs.replit.com/features/agent/overview',array['product_identity','core_capabilities'],'official'),
+('adobe-firefly','official','https://www.adobe.com/products/firefly.html',array['product_identity','core_capabilities'],'official'),
+('elevenlabs','official','https://elevenlabs.io/docs/overview/intro',array['product_identity','core_capabilities'],'official'),
+('cursor','official','https://cursor.com/product',array['product_identity','core_capabilities'],'official'),
+('notion-ai','official','https://www.notion.com/en-gb/product/ai',array['product_identity','core_capabilities'],'official')) as v(slug,source_type,source_url,supports_claims,reliability) join public.tools t on t.slug=v.slug
+where not exists(select 1 from public.tool_sources s where s.tool_id=t.id and s.source_url=v.source_url);
+
+insert into public.tool_categories(tool_id,category_id)
+select t.id,c.id from (values
+('chatgpt','chatbots-assistants'),
+('perplexity','chatbots-assistants'),
+('github-copilot','coding-development'),
+('gamma','writing-content'),
+('canva-ai','images-design'),
+('zapier','automation-agents'),
+('runway','video-audio'),
+('claude','chatbots-assistants'),
+('replit-agent','websites-apps'),
+('adobe-firefly','images-design'),
+('elevenlabs','video-audio'),
+('cursor','coding-development'),
+('notion-ai','business-management')) as v(tool_slug,category_slug) join public.tools t on t.slug=v.tool_slug join public.categories c on c.slug=v.category_slug
+on conflict do nothing;
+
+insert into public.tool_tasks(tool_id,task_id,relevance)
+select t.id,k.id,v.relevance from (values
+('chatgpt','rewrite-and-edit',85),
+('chatgpt','translate-text',80),
+('chatgpt','summarize-documents',85),
+('chatgpt','research-information',75),
+('perplexity','summarize-documents',70),
+('perplexity','research-information',95),
+('github-copilot','write-code',95),
+('github-copilot','debug-code',90),
+('gamma','create-presentations',95),
+('gamma','create-marketing-content',65),
+('canva-ai','generate-images',80),
+('canva-ai','edit-images',85),
+('canva-ai','create-presentations',85),
+('canva-ai','create-marketing-content',85),
+('zapier','automate-workflows',95),
+('runway','edit-videos',85),
+('claude','rewrite-and-edit',85),
+('claude','summarize-documents',90),
+('claude','research-information',85),
+('claude','write-code',70),
+('replit-agent','write-code',85),
+('replit-agent','debug-code',75),
+('replit-agent','build-websites',95),
+('adobe-firefly','generate-images',95),
+('adobe-firefly','edit-images',90),
+('adobe-firefly','edit-videos',70),
+('elevenlabs','generate-voiceovers',95),
+('elevenlabs','transcribe-audio',80),
+('cursor','write-code',95),
+('cursor','debug-code',90),
+('notion-ai','summarize-documents',80),
+('notion-ai','automate-workflows',65),
+('notion-ai','manage-projects',80)) as v(tool_slug,task_slug,relevance) join public.tools t on t.slug=v.tool_slug join public.tasks k on k.slug=v.task_slug
+on conflict(tool_id,task_id) do update set relevance=excluded.relevance;
