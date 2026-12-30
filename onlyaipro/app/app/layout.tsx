@@ -2,8 +2,21 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OnlyAiPro — Discover the right AI tools",
-  description: "The smarter way to find, compare, and choose AI tools.",
+  title: {
+    default: "OnlyAiPro — Discover the right AI tools",
+    template: "%s | OnlyAiPro"
+  },
+  description: "Discover, compare, and choose AI tools by task, budget, language, and verified evidence.",
+  applicationName: "OnlyAiPro",
+  openGraph: {
+    title: "OnlyAiPro — Discover the right AI tools",
+    description: "Find the right AI tools for the work that matters.",
+    type: "website"
+  },
+  robots: {
+    index: true,
+    follow: true
+  }
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
