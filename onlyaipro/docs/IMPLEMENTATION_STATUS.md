@@ -23,7 +23,7 @@ Last verified: 2026-12-30
 - Zero remaining unindexed foreign keys in the public schema.
 - Supabase critical and warning issue checks are clean. Info-only notes are intentional: six private operational tables have RLS but no public policies/privileges; 22 indexes are currently unused on a new, low-volume catalog, including indexes retained for foreign-key integrity.
 - Dependency audit returned zero vulnerabilities after the PostCSS override.
-- GitHub Actions run 114 passed clean `npm ci`, lint, TypeScript, recommendation tests, blocking npm audit and production build. Run 131 passed Playwright smoke tests and axe critical/serious accessibility checks after contrast fixes. The latest release-branch run validates subsequent localization, pricing display, sitemap and admin checks.
+- GitHub Actions run 169 passed end-to-end: generated/committed lockfile, clean `npm ci`, ESLint, TypeScript, five recommendation tests, blocking npm audit (zero advisories), production build, Chromium install, Playwright route smoke tests, Arabic RTL test, and axe critical/serious accessibility checks.
 
 ## Remaining launch gates
 - Assign the first administrator's trusted `app_metadata.role=admin` after confirming the owner email.
