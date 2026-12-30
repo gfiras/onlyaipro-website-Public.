@@ -13,7 +13,32 @@ export async function POST(request: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    const parsed: unknown = await request.json();
+    // Enforce the limit on bytes actually received, not only the optional
+    // Content-Length header (which may be absent or inaccurate).
+    const reader = request.body?.getReader();
+    if (!reader) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 8_192) {
+        await reader.cancel();
+        return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
     }
