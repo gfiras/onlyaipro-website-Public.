@@ -74,7 +74,8 @@ export async function POST(request: NextRequest) {
     const pricingOK = !pricing || pricingRows.some((row) => row.pricing === pricing);
     const countryOK = !country || countryRows.length > 0;
     const categoryOK = !category || categorySlugs.includes(category);
-    const taskOK = taskMatch || textMatches > 0;\n    const eligible = taskOK && languageOK && pricingOK && countryOK && categoryOK;
+    const taskOK = taskMatch || textMatches > 0;
+    const eligible = taskOK && languageOK && pricingOK && countryOK && categoryOK;
 
     const latestCheck = (tool.tool_sources ?? [])
       .map((source) => source.checked_at ? new Date(source.checked_at).getTime() : 0)
