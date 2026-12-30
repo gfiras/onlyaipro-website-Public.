@@ -20,14 +20,14 @@ Standalone Next.js App Router application, isolated from the existing MarginOS p
 ## Implemented MVP
 - English, French and Arabic discovery landing page with RTL handling.
 - Twelve live categories and localized taxonomy.
-- Thirteen published AI tool listings, each with English/French/Arabic profile copy and an official evidence source.
+- Thirteen published AI tool listings with English/French/Arabic profile copy, official evidence, 41 verified free/paid plan records and 16 official pricing sources.
 - Task-oriented discovery API with hard task eligibility, transparent relevance scoring and evidence freshness.
 - Tool detail, category, comparison, guides and about pages.
 - Public browser access uses only the Supabase publishable key.
 - Database has RLS enabled on all public tables and denies client-side catalog writes.
 
 ## Data quality
-Pricing, language capabilities, geographic availability, integrations and ratings are not populated unless independently verified. Unknown values remain unknown; do not invent commercial claims or publish unsourced records.
+US list pricing is displayed with billing period, per-seat units, annual equivalents and regional/tax caveats. Prices and plans can vary by country and change over time. Language capabilities, geographic availability, integrations and ratings remain unpopulated until independently verified. Unknown values remain unknown; do not invent commercial claims or publish unsourced records.
 
 ## Admin access
 - Visit `/admin` and sign in with an existing Supabase Auth account.
