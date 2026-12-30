@@ -136,3 +136,23 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true, status: "draft", slug: tool.slug, message: "Draft saved for review. It is not publicly visible." }, { status: 201 });
 }
+
+
+export async function GET(request: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !publishableKey || !serviceRoleKey) return NextResponse.json({ error: "Admin service is not configured." }, { status: 503 });
+  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!token) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const authClient = createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await authClient.auth.getUser(token);
+  if (error || !data.user) return NextResponse.json({ error: "Invalid session." }, { status: 401 });
+  if (data.user.app_metadata?.role !== "admin") return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+  const adminClient = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: drafts, error: draftsError } = await adminClient.from("tools")
+    .select("id,slug,website_url,created_at,tool_translations(locale,name)")
+    .eq("status", "draft").order("created_at", { ascending: false }).limit(100);
+  if (draftsError) return NextResponse.json({ error: "Could not load draft listings." }, { status: 500 });
+  return NextResponse.json({ drafts: drafts ?? [] }, { headers: { "Cache-Control": "no-store" } });
+}
