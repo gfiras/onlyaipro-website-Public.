@@ -10,7 +10,7 @@ const authClient = supabaseUrl && publishableKey
   : null;
 
 type Locale = "en" | "fr" | "ar";
-type Draft = { name: string; tagline: string; description: string };
+type Draft = { name: string; tagline: string; description: string };\ntype DraftListing = { id: string; slug: string; website_url: string | null; tool_translations: { locale: string; name: string }[] };
 const emptyDraft = (): Record<Locale, Draft> => ({
   en: { name: "", tagline: "", description: "" },
   fr: { name: "", tagline: "", description: "" },
@@ -26,7 +26,7 @@ export default function AdminPage() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [categorySlug, setCategorySlug] = useState("chatbots-assistants");
   const [taskSlugs, setTaskSlugs] = useState("research-information");
-  const [translations, setTranslations] = useState(emptyDraft);
+  const [translations, setTranslations] = useState(emptyDraft);\n  const [drafts, setDrafts] = useState<DraftListing[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -38,6 +38,34 @@ export default function AdminPage() {
   }, []);
 
   const isAdmin = useMemo(() => session?.user.app_metadata?.role === "admin", [session]);
+
+  useEffect(() => {
+    if (!session || !isAdmin) { setDrafts([]); return; }
+    let active = true;
+    fetch("/api/admin/tools", { headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store" })
+      .then((response) => response.json())
+      .then((payload: { drafts?: DraftListing[] }) => { if (active) setDrafts(payload.drafts ?? []); })
+      .catch(() => { if (active) setMessage("Could not load the draft review queue."); });
+    return () => { active = false; };
+  }, [session?.access_token, isAdmin]);
+
+  async function publishDraft(draftSlug: string) {
+    if (!session) return;
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(`/api/admin/tools/${encodeURIComponent(draftSlug)}/publish`, {
+        method: "POST", headers: { Authorization: `Bearer ${session.access_token}` }
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Could not publish the listing.");
+      setDrafts((current) => current.filter((draft) => draft.slug !== draftSlug));
+      setMessage(`Published ${draftSlug}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unexpected error.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault();
@@ -102,6 +130,13 @@ export default function AdminPage() {
       </fieldset>)}
       <button className="primary-link" disabled={busy}>{busy ? "Saving…" : "Save unpublished draft"}</button>
     </form>}
+    {session && isAdmin && <section className="detail-panel admin-queue">
+      <h2>Draft review queue</h2>
+      {!drafts.length ? <p>No unpublished drafts waiting for review.</p> : drafts.map((draft) => <div className="admin-row" key={draft.id}>
+        <div><strong>{draft.tool_translations.find((item) => item.locale === "en")?.name ?? draft.slug}</strong><small>{draft.slug}</small></div>
+        <button type="button" disabled={busy} onClick={() => publishDraft(draft.slug)}>Publish after review</button>
+      </div>)}
+    </section>}
     {message && <p role="status" className="admin-message">{message}</p>}
   </main>;
 }
