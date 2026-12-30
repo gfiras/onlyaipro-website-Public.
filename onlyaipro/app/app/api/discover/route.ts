@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       .filter(Boolean).join(" ").toLocaleLowerCase();
 
     const taskRows = (tool.tool_tasks ?? []).flatMap((link) =>
-      (link.tasks?.task_translations ?? []).filter((row) => row.locale === locale)
+      (link.tasks?.[0]?.task_translations ?? []).filter((row) => row.locale === locale)
     );
     const taskMatch = taskRows.some((row) =>
       [row.name, ...(row.synonyms ?? [])].some((value) =>
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     );
     const textMatches = terms.filter((term) => searchableText.includes(term)).length;
     const categorySlugs = (tool.tool_categories ?? [])
-      .map((link) => link.categories?.slug).filter(Boolean);
+      .flatMap((link) => (link.categories ?? []).map((item) => item.slug)).filter(Boolean);
 
     const languageRows = (tool.tool_languages ?? []).filter((row) =>
       (row.capability === "input" || row.capability === "output") && row.verification === "verified"
