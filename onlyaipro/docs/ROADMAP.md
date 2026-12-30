@@ -1,24 +1,28 @@
-# OnlyAiPro product roadmap
+# OnlyAiPro roadmap
 
-## Current foundation
-- Isolated Supabase catalog and multilingual taxonomy.
-- Public read-only catalog access with RLS and client write revocation.
-- Search API with hard filters and transparent rule-based relevance scoring.
-- Landing page, category browsing, tool profiles, comparison, methodology, and guides.
-- English, French, Arabic UI foundation and RTL layout.
+## Delivered in the release candidate
+- Isolated release branch based on `main`; no MarginOS runtime or Supabase project changes.
+- Dedicated Supabase catalog with 20 RLS-enabled tables, explicit public read-only privileges and indexed public foreign keys.
+- 12 categories and 24 tasks translated into English, French and Arabic.
+- 13 curated published tools with 39 localized descriptions, official evidence, category/task mappings, 41 verified pricing records and 16 official pricing sources.
+- Search API with hard task eligibility, synonym matching, freshness and transparent relevance scoring.
+- Localized category and tool pages, comparison, guides, About, Privacy, Terms, Editorial Policy, robots and sitemap.
+- Private admin intake/review/publish flow with trusted app metadata role checks and server-only service-role use.
+- Locked dependencies, CI, recommendation regression tests, Playwright route smoke tests and axe accessibility checks.
 
-## Next implementation gates
-1. Add a reviewed admin identity model and server-only admin endpoints. Never grant browser-side catalog writes.
-2. Build source-backed catalog ingestion and review queues. Every published tool requires official website, localized profile, evidence, checked date, category/task mapping, and verified pricing/language claims where displayed.
-3. Complete recommendation weights and hard-filter acceptance tests; explain score components and missing evidence in the UI.
-4. Implement richer comparison dimensions, filters, saved lists only after privacy requirements are finalized.
-5. Add privacy-preserving rate limits, abuse controls, and scheduled expiry cleanup.
-6. Complete unit, API, RLS role, accessibility, mobile, and browser end-to-end tests.
-7. Configure a production hosting target, environment secrets, domain, redirects, monitoring, and backups only after owner approval of any paid plan or deployment changes.
+## Remaining before public launch
+1. Confirm the administrator email and assign trusted Supabase `app_metadata.role=admin`.
+2. Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-side hosting secret.
+3. Select hosting and domain. The Cloudflare account currently has no domain zone attached; a workers.dev address or another host/domain can be chosen.
+4. Add the operator's legal name/contact details and obtain jurisdiction-specific legal review.
+5. Complete broader browser end-to-end, responsive/mobile, keyboard and screen-reader QA.
+6. Configure edge rate limits, monitoring, backups and a retention schedule if search persistence is enabled.
+7. Run a production deployment smoke test.
+8. Continue editorial catalog expansion and re-verify vendor prices/features at least every 90 days.
 
-## Data integrity rules
-- No fabricated tools, prices, ratings, integrations, or geographic availability.
-- Public listings must be published and have a verified identity/source baseline.
-- Unknown values remain explicitly unknown.
-- Paid placement must never affect organic recommendation scores.
-- Do not store raw sensitive task prompts as analytics.
+## Data quality rules
+- Do not invent prices, ratings, integrations, language support or geographic availability.
+- Show US list pricing with billing period, per-seat unit, annual equivalent and local price/tax caveats where applicable.
+- Unknown data remains unknown.
+- Paid placement must never influence organic recommendation scores.
+- Every material claim needs an official source and checked date.
