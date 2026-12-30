@@ -2,41 +2,37 @@
 
 Last verified: 2026-12-30
 
-## Completed
-- Dedicated Supabase project `onlyaipro` in Frankfurt; project ref `gicoxeuipyqqpbxqeohn`.
-- Five database migrations applied; all 20 public tables have RLS enabled.
-- Public client privileges are read-only; internal search, comparison, pricing-history, verification and audit data are not exposed to anonymous clients.
-- Twelve active categories and 36 category translations (English, French, Arabic).
-- Twenty-four active tasks and 72 task translations (English, French, Arabic).
-- Thirteen curated AI tool listings published with English/French/Arabic descriptions, an official source reference, category mapping, and task mapping.
-- Pricing and language-support claims remain unfilled unless independently verified; no prices or language capabilities were invented.
-- Standalone Next.js 15 / TypeScript app under `onlyaipro/app`, isolated from MarginOS.
-- Multilingual landing page with Arabic RTL, category browsing, tool profiles, comparison page, guides and methodology/about page.
-- Discovery API uses hard task eligibility, supported locale filtering, evidence freshness, and transparent weighted scoring. Paid placement does not influence organic results.
-- Nested Supabase category/task relations are normalized to support object and array response shapes.
-- Search UI handles network failures and always clears its loading state.
-- Comparison page no longer carries unused search-param state.
-- Recommendation regression tests added using Node's built-in test runner.
-- CI now runs lint, TypeScript validation, recommendation tests, an npm audit report, and a production build.
+## Implemented
+- Dedicated Supabase project `onlyaipro` in Frankfurt; isolated from MarginOS.
+- Twenty public tables with RLS enabled, explicit public read-only privileges, and no anonymous catalog writes.
+- Seven migrations applied: schema, public policies, search/privileges, integrity hardening, evidence/task taxonomy, foreign-key indexes, and reproducible initial catalog seed.
+- Twelve categories / 36 translations and 24 tasks / 72 translations in English, French and Arabic.
+- Thirteen published source-backed AI tool listings with 39 localized descriptions, official evidence links, category mappings and 33 task mappings.
+- No invented prices, ratings, language support, integrations or geographic availability.
+- Standalone Next.js 15 / TypeScript app, English/French/Arabic landing page, RTL support, category browsing, tool details, comparison, guides, About, Privacy, Terms and Editorial Policy pages.
+- Discovery API uses a shared, tested task-fit helper, task synonyms, hard eligibility filters, transparent weighted scoring and 90-day evidence freshness.
+- Private admin workspace with Supabase Auth and trusted `app_metadata.role=admin` checks; service-role operations stay server-side. Admin submissions create drafts and a separate reviewed publish action checks all three locales, official evidence and taxonomy links.
+- Five recommendation regression tests.
+- CI generates and commits `package-lock.json`, then uses `npm ci`, ESLint, TypeScript, tests, blocking npm audit and production build.
 
-## Verification observed
-- GitHub Actions run 35 passed install, lint and production build.
-- GitHub Actions run 56 passed install, lint, TypeScript validation and recommendation tests; production build was still running at the last observation.
-- Supabase project reports healthy.
-- Supabase security, performance and health advisors returned no current findings at warning severity.
-- Database validation: 13 published tools; 39 localized tool records; 13 checked official sources; zero published tools missing English/French/Arabic translations, source, category or task mapping.
+## Verified
+- Supabase project status is healthy.
+- Database contains 13 published tools; all have EN/FR/AR translations, official evidence, a category and at least one task mapping.
 - All 20 public tables have RLS enabled.
+- Anonymous role can read published tools/evidence; cannot insert/update tools or read/write private search sessions.
+- Zero remaining unindexed foreign keys in the public schema.
+- Supabase security, performance and health issue checks returned no warnings.
+- Dependency audit returned zero vulnerabilities after the PostCSS override.
+- GitHub Actions run 109 passed install, lint, TypeScript, tests, npm audit and production build on the same app source. A new clean `npm ci` run is validating the isolated release branch and generated lockfile.
 
-## Remaining release gates
-- Review the npm audit JSON output and upgrade affected dependencies safely; do not use forced upgrades blindly.
-- Complete automated API integration tests for task filtering, nested relation handling, malformed requests and no-result cases.
-- Run real anonymous/authenticated role-switching tests for read and write denial/allow rules.
-- Implement a secure server-side admin identity and catalog management interface. Admin access requires a confirmed owner identity; no browser-side service-role key is permitted.
-- Expand the catalog beyond the initial 13 records through ongoing source-backed review. Keep unknown pricing, availability, and language support explicitly unknown.
-- Add end-to-end browser tests, mobile/responsive QA and accessibility review.
-- Review ten foreign-key indexes against query plans before adding unnecessary indexes.
-- Configure retention scheduling for expired anonymous sessions.
-- Select and configure production hosting, domain, DNS, environment secrets, monitoring and backups only after owner approval. No production deployment has been performed.
+## Remaining launch gates
+- Assign the first administrator's trusted `app_metadata.role=admin` after confirming the owner email.
+- Add `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret in the chosen hosting environment; never put it in browser code or chat.
+- Complete browser end-to-end, accessibility and mobile QA.
+- Add the operator's legal name, contact details and jurisdiction-specific legal review to the policy pages.
+- Choose the hosting target and domain; configure environment variables, monitoring, backups, rate limits and retention scheduling.
+- Run a deployed production smoke test before public launch.
+- Expand the catalog through ongoing source-backed review; verify prices, supported languages, countries and integrations before displaying them.
 
-## Safety boundary
-All OnlyAiPro work remains under `onlyaipro/` on the dedicated feature branch and dedicated Supabase project. Do not merge into MarginOS, deploy, or modify the existing MarginOS Supabase project as part of this work. Any paid hosting or deployment change requires separate owner confirmation.
+## Isolation and release policy
+The isolated release branch is `onlyaipro-release-candidate`, based on `main`. The former draft PR targeting the MarginOS development branch was closed and superseded. Do not merge or deploy until the launch gates above are complete.
