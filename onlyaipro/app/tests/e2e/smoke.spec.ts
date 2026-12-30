@@ -27,6 +27,7 @@ test("comparison and admin routes render without runtime errors", async ({ page 
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: /Catalog administration/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Administrator sign in/i })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
 test("homepage has no critical or serious axe violations", async ({ page }) => {
