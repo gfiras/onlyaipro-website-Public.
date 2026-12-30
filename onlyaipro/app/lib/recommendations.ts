@@ -46,7 +46,7 @@ export function scoreCandidate(tool: Candidate, prefs: Preferences) {
 }
 
 export function calculateTaskFit(query: string, labels: string[], searchableText: string) {
-  const terms = query.toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter((term) => term.length > 2);
+  const terms = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 2);
   const taskMatch = labels.some((label) =>
     terms.some((term) => label.toLowerCase().includes(term))
   );
