@@ -41,7 +41,7 @@ Set these repository Actions variables:
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the dedicated project's publishable key.
 
 Set these repository Actions secrets:
-- `CLOUDFLARE_API_TOKEN`: a narrowly scoped token with Workers Scripts edit and the account permissions Wrangler requires to deploy the Worker and custom domain.
+- `CLOUDFLARE_API_TOKEN`: a narrowly scoped token with Workers product **Admin** permission for the first deployment (it creates the Worker), plus **Workers Routes Write** scoped only to the `onlyaipro.com` zone to attach the Custom Domain. After the Worker is created, reduce the Workers product permission to **Editor** for subsequent deployments; retain zone-scoped Workers Routes Write only if the workflow may update the domain binding.
 - `SUPABASE_SERVICE_ROLE_KEY`: the OnlyAiPro service-role secret. It is injected into the deployed Worker as a Worker secret after deployment and must never be exposed as a build variable or public variable.
 
 The account ID and canonical site URL are configured in the deployment workflow. The workflow deploys only from `main`; it is intentionally not run by pull requests or release-candidate pushes. The Wrangler config attaches `onlyaipro.com` as a Custom Domain and Cloudflare provisions the DNS record and certificate during deployment.
