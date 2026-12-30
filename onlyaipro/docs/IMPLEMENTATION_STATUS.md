@@ -5,7 +5,7 @@ Last verified: 2026-12-30
 ## Implemented
 - Dedicated Supabase project `onlyaipro` in Frankfurt; isolated from MarginOS.
 - Twenty public tables with RLS enabled, explicit public read-only privileges, and no anonymous catalog writes.
-- Ten migrations applied: schema, public policies, search/privileges, integrity hardening, evidence/task taxonomy, foreign-key indexes, and reproducible initial catalog seed.
+- Eleven migrations applied: schema, public policies, search/privileges, integrity hardening, evidence/task taxonomy, foreign-key indexes, and reproducible initial catalog seed.
 - Twelve categories / 36 translations and 24 tasks / 72 translations in English, French and Arabic.
 - Thirteen published source-backed AI tool listings with 39 localized descriptions, official evidence links, category mappings and task mappings.
 - Forty-one verified pricing plan records (28 paid and 13 free/free-trial) across all 13 tools, backed by 16 official pricing sources. US list prices and annual billing equivalents are shown with regional/tax caveats; no ratings, language support, integrations or geographic availability are invented.
