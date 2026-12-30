@@ -28,6 +28,12 @@ Standalone Next.js App Router application, isolated from the existing MarginOS p
 ## Data quality
 Pricing, language capabilities, geographic availability, integrations and ratings are not populated unless independently verified. Unknown values remain unknown; do not invent commercial claims or publish unsourced records.
 
+## Admin access
+- Visit `/admin` and sign in with an existing Supabase Auth account.
+- The account must have `app_metadata.role = "admin"`; user-editable metadata is not accepted.
+- Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only environment secret. Never expose it to browser code.
+- Admin submissions create unpublished drafts with source references and taxonomy links. Publication remains a separate review action.
+
 ## Not yet production-ready
 - Secure admin identity and catalog management interface.
 - Expanded editorially reviewed catalog and verified commercial/capability fields.
