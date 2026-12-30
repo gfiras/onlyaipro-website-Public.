@@ -5,11 +5,11 @@ Last verified: 2026-12-30
 ## Implemented
 - Dedicated Supabase project `onlyaipro` in Frankfurt; isolated from MarginOS.
 - Twenty public tables with RLS enabled, explicit public read-only privileges, and no anonymous catalog writes.
-- Seven migrations applied: schema, public policies, search/privileges, integrity hardening, evidence/task taxonomy, foreign-key indexes, and reproducible initial catalog seed.
+- Ten migrations applied: schema, public policies, search/privileges, integrity hardening, evidence/task taxonomy, foreign-key indexes, and reproducible initial catalog seed.
 - Twelve categories / 36 translations and 24 tasks / 72 translations in English, French and Arabic.
-- Thirteen published source-backed AI tool listings with 39 localized descriptions, official evidence links, category mappings and 33 task mappings.
-- No invented prices, ratings, language support, integrations or geographic availability.
-- Standalone Next.js 15 / TypeScript app, English/French/Arabic landing page, RTL support, category browsing, tool details, comparison, guides, About, Privacy, Terms and Editorial Policy pages.
+- Thirteen published source-backed AI tool listings with 39 localized descriptions, official evidence links, category mappings and task mappings.
+- Forty-one verified pricing plan records (28 paid and 13 free/free-trial) across all 13 tools, backed by 16 official pricing sources. US list prices and annual billing equivalents are shown with regional/tax caveats; no ratings, language support, integrations or geographic availability are invented.
+- Standalone Next.js 15 / TypeScript app, English/French/Arabic landing page, RTL support, localized category and tool detail pages (EN/FR/AR), comparison, guides, About, Privacy, Terms, Editorial Policy, robots.txt and dynamic sitemap.
 - Discovery API uses a shared, tested task-fit helper, task synonyms, hard eligibility filters, transparent weighted scoring and 90-day evidence freshness.
 - Private admin workspace with Supabase Auth and trusted `app_metadata.role=admin` checks; service-role operations stay server-side. Admin submissions create drafts and a separate reviewed publish action checks complete EN/FR/AR content, dated official evidence and taxonomy links.
 - Five recommendation regression tests and Playwright browser smoke/accessibility tests for primary routes and homepage contrast.
@@ -23,7 +23,7 @@ Last verified: 2026-12-30
 - Zero remaining unindexed foreign keys in the public schema.
 - Supabase critical and warning issue checks are clean. Info-only notes are intentional: six private operational tables have RLS but no public policies/privileges; 22 indexes are currently unused on a new, low-volume catalog, including indexes retained for foreign-key integrity.
 - Dependency audit returned zero vulnerabilities after the PostCSS override.
-- GitHub Actions run 109 passed install, lint, TypeScript, tests, npm audit and production build on the same app source. A new clean `npm ci` run is validating the isolated release branch and generated lockfile.
+- GitHub Actions run 114 passed clean `npm ci`, lint, TypeScript, recommendation tests, blocking npm audit and production build. Run 131 passed Playwright smoke tests and axe critical/serious accessibility checks after contrast fixes. The latest release-branch run validates subsequent localization, pricing display, sitemap and admin checks.
 
 ## Remaining launch gates
 - Assign the first administrator's trusted `app_metadata.role=admin` after confirming the owner email.
