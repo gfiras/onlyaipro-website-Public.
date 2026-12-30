@@ -26,11 +26,14 @@ Last verified: 2026-12-30
 - GitHub Actions run 169 passed end-to-end: generated/committed lockfile, clean `npm ci`, ESLint, TypeScript, five recommendation tests, blocking npm audit (zero advisories), production build, Chromium install, Playwright route smoke tests, Arabic RTL test, and axe critical/serious accessibility checks.
 
 ## Remaining launch gates
-- Assign the first administrator's trusted `app_metadata.role=admin` after confirming the owner email.
+- First administrator `gfiras.ai@gmail.com` is confirmed and has trusted `app_metadata.role=admin`.
+- `onlyaipro.com` is registered in Cloudflare Registrar (active; auto-renew enabled; expiry 2027-12-30).
+- Added the OpenNext Cloudflare adapter, Wrangler config, apex custom-domain binding, static asset cache headers and a main-branch-only production deployment workflow. These changes are pending CI validation; production is not deployed.
 - Add `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret in the chosen hosting environment; never put it in browser code or chat.
 - Complete browser end-to-end, accessibility and mobile QA.
 - Add the operator's legal name, contact details and jurisdiction-specific legal review to the policy pages.
-- Choose the hosting target and domain; configure environment variables, monitoring, backups, rate limits and retention scheduling.
+- Configure GitHub Actions variables/secrets for Cloudflare Workers deployment, then merge and run the production workflow after final QA.
+- Configure monitoring, backups, rate limits and retention scheduling before opening the service broadly.
 - Run a deployed production smoke test before public launch.
 - Expand the catalog through ongoing source-backed review; verify prices, supported languages, countries and integrations before displaying them.
 
