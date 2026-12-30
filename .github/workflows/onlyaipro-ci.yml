@@ -23,6 +23,7 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test
       - name: Report dependency advisories
         run: npm audit --json || true
       - run: npm run build
