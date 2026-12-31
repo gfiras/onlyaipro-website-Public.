@@ -32,10 +32,10 @@ async function getUser(request: NextRequest) {
 
 function pickVendorPlan(tool: Record<string, unknown>): BlueprintCostLine | null {
   const plans = asRows(tool.pricing_plans as Record<string, unknown> | Record<string, unknown>[] | null);
+  const sources = asRows(tool.tool_sources as Record<string, unknown> | Record<string, unknown>[] | null);
   const choices = plans.flatMap((plan) => {
     if (plan.active !== true || plan.verification !== "verified") return [];
-    const source = asRows(plan.tool_sources as Record<string, unknown> | Record<string, unknown>[] | null)
-      .find((item) => item.reliability === "official" && typeof item.source_url === "string" && item.source_url.startsWith("https://") && fresh(item.checked_at as string | null));
+    const source = sources.find((item) => item.reliability === "official" && typeof item.source_url === "string" && item.source_url.startsWith("https://") && fresh(item.checked_at as string | null));
     if (!source) return [];
     if (plan.pricing === "free") {
       return [{
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
   if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
 
   const { data: blueprints, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
-    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tool_integrations!solution_blueprint_components_integration_tool_fkey(id,integration_name,status,docs_url,last_tested_at,test_evidence_url,supports_actions),tools(id,slug,status,verification,tool_translations(locale,name),pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active,tool_sources(source_url,reliability,checked_at)))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
+    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tool_integrations!solution_blueprint_components_integration_tool_fkey(id,integration_name,status,docs_url,last_tested_at,test_evidence_url,supports_actions),tools(id,slug,status,verification,tool_translations(locale,name),tool_sources(source_url,reliability,checked_at),pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
     .eq("status", "verified").eq("test_status", "passed")
     .order("estimated_days_min", { ascending: true });
   if (blueprintError) return NextResponse.json({ error: "Could not load the verified solution library." }, { status: 502 });
