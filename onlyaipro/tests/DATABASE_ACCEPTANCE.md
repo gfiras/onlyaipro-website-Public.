@@ -30,3 +30,37 @@
 - [ ] Recommendations explain reasons and limitations.
 - [ ] Comparison distinguishes unknown data from negative capability.
 - [ ] Arabic pages render RTL; English/French pages render LTR.
+
+
+## Solution Studio lifecycle (Migration 0011)
+- [ ] Customer request, proposal, preview and project tables have RLS enabled.
+- [ ] Authenticated SELECT policies scope requests/proposals/previews/projects to `auth.uid()`.
+- [ ] Proposal line-item SELECT policy checks ownership through the parent proposal.
+- [ ] Browser roles have no INSERT/UPDATE/DELETE privileges on customer lifecycle tables.
+- [ ] Internal integration registry, blueprints, blueprint tests and service rates have no anon/authenticated grants.
+- [ ] Service-role keys are used only by server routes and never exposed to browser code.
+- [ ] Proposal, preview and project composite foreign keys preserve request/proposal/user ownership.
+- [ ] The old catalog integration-link table is preserved as `catalog_tool_integrations_legacy`; confirm its row count before/after any future rename.
+
+## Proposal ownership hardening (Migration 0012 — pending approval)
+- [ ] Confirm `customer_requests(id,user_id)` has no duplicate pairs before adding the unique constraint.
+- [ ] Confirm every existing proposal's `(request_id,user_id)` matches its parent request.
+- [ ] Apply only after explicit approval for the live Supabase project.
+- [ ] Confirm the old single-column proposal/request FK is replaced by `solution_proposals_request_owner_fkey`.
+- [ ] Attempt to insert a proposal using User B's `user_id` against User A's request; expect a foreign-key violation.
+- [ ] Insert a proposal with the matching owner; expect success, then roll back the fixture transaction.
+
+## Two-account tenant-isolation acceptance
+Use two disposable test accounts (A and B) and never real customer records:
+1. Sign in as A and create a synthetic request with no personal or sensitive information.
+2. Sign in as B and create a different synthetic request.
+3. As A, request the portfolio; verify only A's request/proposals/previews/projects are returned.
+4. As B, request the portfolio; verify only B's records are returned.
+5. As B, submit A's request UUID to proposal generation; expect `404`.
+6. As B, submit A's proposal UUID to selection; expect `404`.
+7. Try direct authenticated REST SELECT for A's request/proposal/preview/project IDs using B's JWT; expect zero rows.
+8. Try browser INSERT/UPDATE/DELETE on lifecycle tables; expect permission denied.
+9. Repeat after logging out and signing in again to rule out stale client state.
+10. Delete the disposable accounts and confirm their owned lifecycle rows cascade as intended.
+
+Do not mark tenant isolation as fully verified until the above is executed against a non-production test environment or with disposable fixtures inside a transaction and evidence is retained.
