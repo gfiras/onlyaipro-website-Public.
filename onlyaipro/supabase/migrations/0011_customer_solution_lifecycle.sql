@@ -71,7 +71,7 @@ create table public.proposal_line_items (
 
 create table public.solution_previews (
   id uuid primary key default gen_random_uuid(),
-  proposal_id uuid not null references public.solution_proposals(id) on delete cascade,
+  proposal_id uuid not null,
   request_id uuid not null references public.customer_requests(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   status text not null default 'not_started'
@@ -83,7 +83,8 @@ create table public.solution_previews (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (proposal_id),
-  foreign key (proposal_id, request_id, user_id)
+  constraint solution_previews_proposal_owner_fkey
+    foreign key (proposal_id, request_id, user_id)
     references public.solution_proposals(id, request_id, user_id) on delete cascade,
   check (preview_url is null or preview_url ~ '^https://')
 );
@@ -91,7 +92,7 @@ create table public.solution_previews (
 create table public.customer_projects (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.customer_requests(id) on delete restrict,
-  proposal_id uuid not null references public.solution_proposals(id) on delete restrict,
+  proposal_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   project_name text not null,
   status text not null default 'awaiting_approval'
@@ -100,7 +101,8 @@ create table public.customer_projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (proposal_id),
-  foreign key (proposal_id, request_id, user_id)
+  constraint customer_projects_proposal_owner_fkey
+    foreign key (proposal_id, request_id, user_id)
     references public.solution_proposals(id, request_id, user_id) on delete restrict
 );
 
