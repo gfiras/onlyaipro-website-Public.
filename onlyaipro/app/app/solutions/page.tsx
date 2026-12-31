@@ -12,7 +12,7 @@ const authClient = url && key
 
 type Locale = "en" | "fr" | "ar";
 type SavedRequest = { id: string; request_title: string; status: string; created_at: string };
-type IntakeResult = { request: { id: string }; questions: string[]; notice: string };
+type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; notice: string };
 const copy = {
   en: {
     back:"← OnlyAiPro", kicker:"SOLUTION STUDIO", title:"Start with the outcome you need.",
