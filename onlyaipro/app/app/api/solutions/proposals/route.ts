@@ -54,7 +54,7 @@ function pickVendorPlan(tool: Record<string, unknown>): BlueprintCostLine | null
       name: String(plan.plan_name ?? "Verified paid plan"),
       amount,
       currency: plan.currency,
-      interval: plan.billing_interval,
+      interval: plan.billing_interval as "month" | "year",
       verified: true,
       sourceUrl: String(source.source_url)
     }];
