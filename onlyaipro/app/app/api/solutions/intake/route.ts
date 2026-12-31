@@ -79,6 +79,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Provide a title, at least 20 characters of detail, and a supported language." }, { status: 400 });
   }
 
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count, error: limitError } = await auth.pair.admin.from("customer_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", auth.user.id)
+    .gte("created_at", since);
+  if (limitError) return NextResponse.json({ error: "Could not validate the request limit." }, { status: 502 });
+  if ((count ?? 0) >= 10) return NextResponse.json({ error: "Daily solution request limit reached. Please try again tomorrow." }, { status: 429 });
+
   const { data, error } = await auth.pair.admin.from("customer_requests").insert({
     user_id: auth.user.id,
     locale,
