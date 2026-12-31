@@ -1,28 +1,30 @@
 # OnlyAiPro roadmap
 
-## Delivered in the release candidate
-- Isolated release branch based on `main`; no MarginOS runtime or Supabase project changes.
-- Dedicated Supabase catalog with 20 RLS-enabled tables, explicit public read-only privileges and indexed public foreign keys.
-- 12 categories and 24 tasks translated into English, French and Arabic.
-- 13 curated published tools with 39 localized descriptions, official evidence, category/task mappings, 41 verified pricing records and 16 official pricing sources.
-- Search API with hard task eligibility, synonym matching, freshness and transparent relevance scoring.
-- Localized category and tool pages, comparison, guides, About, Privacy, Terms, Editorial Policy, robots and sitemap.
-- Private admin intake/review/publish flow with trusted app metadata role checks and server-only service-role use.
-- Locked dependencies, CI, recommendation regression tests, Playwright route smoke tests and axe accessibility checks.
+## Product direction
+OnlyAiPro sells ready-to-use solutions assembled from third-party tools—not a giant tool directory, prompts, templates, or claims that customers can earn money with AI. Its AI agent clarifies needs, proposes options, itemizes costs and timelines, enables a pre-payment preview/check-up, and preserves the delivered solution for future upgrades.
 
-## Remaining before public launch
-1. Confirm the administrator email and assign trusted Supabase `app_metadata.role=admin`.
-2. Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-side hosting secret.
-3. Select hosting and domain. The Cloudflare account currently has no domain zone attached; a workers.dev address or another host/domain can be chosen.
-4. Add the operator's legal name/contact details and obtain jurisdiction-specific legal review.
-5. Complete broader browser end-to-end, responsive/mobile, keyboard and screen-reader QA.
-6. Configure edge rate limits, monitoring, backups and a retention schedule if search persistence is enabled.
-7. Run a production deployment smoke test.
-8. Continue editorial catalog expansion and re-verify vendor prices/features at least every 90 days.
+## Work completed in the discovery foundation
+- Dedicated Supabase catalog and isolated project.
+- 12 categories and 24 tasks in English, French and Arabic.
+- 13 curated published tools, 39 localized descriptions, 29 evidence sources and 41 pricing records.
+- Evidence-backed task discovery and transparent recommendation scoring.
+- Localized tool pages, comparison, editorial policy and private admin review flow.
+- CI, dependency audit, build, browser smoke and accessibility checks.
 
-## Data quality rules
-- Do not invent prices, ratings, integrations, language support or geographic availability.
-- Show US list pricing with billing period, per-seat unit, annual equivalent and local price/tax caveats where applicable.
-- Unknown data remains unknown.
-- Paid placement must never influence organic recommendation scores.
-- Every material claim needs an official source and checked date.
+## Product build sequence
+1. **Solution Studio foundation:** requirements intake, clarification, customer accounts, private request/proposal/project records.
+2. **Solution Architect:** translate requests into requirements and acceptance criteria; match only verified tools and integrations; present multiple options.
+3. **Quote engine:** separate one-time and recurring vendor costs from OnlyAiPro service fees; itemize assumptions, exclusions and confidence; no fabricated prices or delivery dates.
+4. **Preview and check-up:** sandbox prototypes, test cases, preview links and clear limitations before payment.
+5. **Customer approval and delivery:** explicit option selection and approval gates; payment provider only after commercial and regional validation.
+6. **Customer workspace:** saved solution architecture, tool inventory, configuration references, test reports, delivery history and upgrades.
+7. **Orchestration:** add vendor API integrations gradually, with least-privilege access, retries, audit trails and rollback.
+8. **AI agent quality:** provider adapter, evaluation set, regression tests, prompt-injection defenses and human escalation for unsupported tasks.
+9. **Commercial launch:** legal review, billing, customer support, monitoring, backups, rate limits and production QA.
+10. **Global expansion:** catalog breadth, regional availability, currencies, languages and partnerships.
+
+## Current release gates
+- PR #13 fixes production deploy ordering; its CI is green, but merging it triggers the production deployment workflow and requires explicit operator approval.
+- Do not apply migration 0011 to production until its RLS and ownership model has been reviewed and approved.
+- Do not configure a paid AI API, vendor subscriptions, payment provider, or external production deployment without explicit approval.
+- Validate only verified third-party pricing and integration claims. If the catalog cannot support a requested solution, tell the customer and do not produce a purchase-ready quote.
