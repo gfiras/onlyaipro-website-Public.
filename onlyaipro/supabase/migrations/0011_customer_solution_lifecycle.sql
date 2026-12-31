@@ -1,4 +1,11 @@
 -- OnlyAiPro customer solution lifecycle.
+-- The solution engine must be able to assemble AI products with ordinary SaaS,
+-- automation, communication, payment and infrastructure services.
+alter table public.tools
+  add column provider_kind text not null default 'ai_tool'
+  check (provider_kind in ('ai_tool','saas','automation','communication','payment','infrastructure','other'));
+create index tools_provider_kind_status_idx on public.tools(provider_kind,status);
+
 -- Apply only to the dedicated OnlyAiPro Supabase project after review.
 -- Customer-facing writes are performed by trusted server routes after validating
 -- the Supabase access token. RLS keeps each customer's records isolated.
