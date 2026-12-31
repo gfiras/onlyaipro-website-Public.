@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
   if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
 
   const { data: blueprints, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
-    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tools(id,slug,status,verification,tool_translations(locale,name),pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active,tool_sources(source_url,reliability,checked_at)))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
+    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tool_integrations!solution_blueprint_components_integration_id_fkey(id,integration_name,status,docs_url,last_tested_at,test_evidence_url,supports_actions),tools(id,slug,status,verification,tool_translations(locale,name),pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active,tool_sources(source_url,reliability,checked_at)))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
     .eq("status", "verified").eq("test_status", "passed")
     .order("estimated_days_min", { ascending: true });
   if (blueprintError) return NextResponse.json({ error: "Could not load the verified solution library." }, { status: 502 });
@@ -118,13 +118,19 @@ export async function POST(request: NextRequest) {
 
     const componentTools = components.map((component) => {
       const tool = asRows(component.tools as Record<string, unknown> | Record<string, unknown>[] | null)[0];
-      return { component, tool };
+      const integration = asRows(component.tool_integrations as Record<string, unknown> | Record<string, unknown>[] | null)[0];
+      return { component, tool, integration };
     });
-    if (componentTools.some(({ component, tool }) =>
+    if (componentTools.some(({ component, tool, integration }) =>
       component.verification !== "verified" ||
       typeof component.source_url !== "string" || !component.source_url.startsWith("https://") ||
       typeof component.integration_method !== "string" || !component.integration_method ||
-      !tool || tool.status !== "published" || tool.verification !== "verified"
+      !tool || tool.status !== "published" || tool.verification !== "verified" ||
+      !integration || integration.status !== "verified" ||
+      typeof integration.docs_url !== "string" || !integration.docs_url.startsWith("https://") ||
+      typeof integration.test_evidence_url !== "string" || !integration.test_evidence_url.startsWith("https://") ||
+      !fresh(integration.last_tested_at as string | null) ||
+      !Array.isArray(integration.supports_actions) || integration.supports_actions.length === 0
     )) continue;
 
     const vendorCosts = componentTools.map(({ component, tool }) => {
