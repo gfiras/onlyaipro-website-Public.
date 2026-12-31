@@ -11,7 +11,10 @@ const authClient = url && key
   : null;
 
 type Locale = "en" | "fr" | "ar";
-type SavedRequest = { id: string; request_title: string; status: string; created_at: string };
+type SavedPreview = { id: string; status: string; preview_url: string | null; limitations: string[]; updated_at: string };
+type SavedProject = { id: string; project_name: string; status: string; updated_at: string };
+type SavedProposal = { id: string; option_key: string; title: string; status: string; cost_status: string; currency: string; total_setup_amount: number | null; recurring_monthly_amount: number | null; annual_billed_total: number | null; proposal_line_items: ProposalLine[]; solution_previews: SavedPreview[]; customer_projects: SavedProject[] };
+type SavedRequest = { id: string; request_title: string; status: string; created_at: string; solution_proposals?: SavedProposal[] };
 type ProposalLine = { id: string; line_type: string; title: string; provider_name: string | null; amount: number | null; currency: string; billing_interval: string; verification: string; source_url: string | null };
 type Proposal = { id: string; option_key: string; title: string; summary: string; estimated_days_min: number; estimated_days_max: number; currency: string; total_setup_amount: number; recurring_monthly_amount: number; annual_billed_total: number; status: string; lines: ProposalLine[] };
 type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; agent_mode: "model_assisted" | "guided_intake"; notice: string };
@@ -97,7 +100,7 @@ export default function SolutionsPage() {
 
   useEffect(() => {
     if (!session) { setSaved([]); return; }
-    fetch("/api/solutions/intake", { headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store" })
+    fetch("/api/solutions/portfolio", { headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json() as { requests?: SavedRequest[] };
         if (response.ok) setSaved(payload.requests ?? []);
@@ -246,7 +249,23 @@ export default function SolutionsPage() {
     </section>}
     {session && <section className="detail-panel solution-panel">
       <h2>{t.saved}</h2>
-      {saved.length ? saved.map((item) => <div className="data-row" key={item.id}><span>{item.request_title}</span><small>{item.status}</small></div>) : <p>{t.empty}</p>}
+      {saved.length ? saved.map((item) => <article className="solution-history" key={item.id}>
+        <div className="data-row"><strong>{item.request_title}</strong><small>{item.status}</small></div>
+        {(item.solution_proposals ?? []).map((proposal) => <div className="solution-history-proposal" key={proposal.id}>
+          <div className="data-row"><span>{proposal.title}<small>{proposal.option_key.toUpperCase()} · {proposal.status} · {proposal.cost_status}</small></span>
+            <strong>{proposal.total_setup_amount === null ? "—" : `${proposal.total_setup_amount} ${proposal.currency}`}</strong></div>
+          <div className="data-row"><span>{locale === "ar" ? "التكلفة الشهرية" : locale === "fr" ? "Coût mensuel" : "Monthly cost"}</span><strong>{proposal.recurring_monthly_amount ?? "—"} {proposal.currency}</strong></div>
+          {proposal.proposal_line_items.map((line) => <div className="data-row solution-history-line" key={line.id}><span>{line.title}<small>{line.provider_name ?? line.line_type} · {line.verification}</small>{line.source_url && <a href={line.source_url} target="_blank" rel="noreferrer">Source ↗</a>}</span><strong>{line.amount ?? "—"} {line.currency}/{line.billing_interval}</strong></div>)}
+          {proposal.solution_previews.map((preview) => <div className="solution-history-state" key={preview.id}>
+            <strong>{locale === "ar" ? "المعاينة قبل الدفع" : locale === "fr" ? "Aperçu avant paiement" : "Pre-payment preview"}: {preview.status}</strong>
+            {preview.preview_url && <a href={preview.preview_url} target="_blank" rel="noreferrer">{locale === "ar" ? "فتح المعاينة" : locale === "fr" ? "Ouvrir l'aperçu" : "Open preview"} ↗</a>}
+            {preview.limitations?.length > 0 && <small>{preview.limitations.join(" · ")}</small>}
+          </div>)}
+          {proposal.customer_projects.map((project) => <div className="solution-history-state" key={project.id}>
+            <strong>{project.project_name} · {project.status}</strong>
+          </div>)}
+        </div>)}
+      </article>) : <p>{t.empty}</p>}
     </section>}
     <aside className="solution-notice"><strong>{t.note}</strong><p>{t.privacy}</p></aside>
     {message && <p className="admin-message" role="status">{message}</p>}
