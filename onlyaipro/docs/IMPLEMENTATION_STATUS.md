@@ -29,6 +29,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Added unit and browser smoke coverage.
 - No live model provider is configured. The current intake uses deterministic clarification questions; it is not yet an autonomous generative AI consultant.
 - Migration 0011 was applied successfully to the dedicated Supabase project on 2026-12-31. It created the customer lifecycle tables, provider_kind field, private verified-integration registry, blueprint/test tables and internal service-rate table. The earlier empty catalog link table named `tool_integrations` was preserved as `catalog_tool_integrations_legacy`; no rows were lost.
+- Follow-up migration 0012 adds a composite foreign key ensuring every proposal's user_id matches the owner of its customer request. It is committed to this PR branch but NOT applied to Supabase; explicit approval is required before applying it.
 - The live Supabase catalog still has 13 published AI tools. Migration 0011 is now recorded in the migration history and all 11 new lifecycle/registry tables are present; RLS is enabled on each. Customer-facing tables grant authenticated SELECT only, internal registry/blueprint/rate tables are not granted to anon/authenticated, and service_role retains server-side access.
 
 ## Verification status
@@ -49,4 +50,4 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - The current 13-tool registry is mostly AI software. It is not yet a sufficiently broad SaaS/communications/booking/infrastructure catalog for real-world business systems.
 - Existing published tool records now have the `provider_kind` column (default `ai_tool`); classifications still need review before introducing non-AI providers.
 - No sandbox execution runner, real integration credentials, payment gateway, or production orchestration has been activated.
-- The customer portfolio API and UI are coded and their required lifecycle schema is now present; end-to-end two-account tenant-isolation testing remains to be completed.
+- The customer portfolio API and UI are coded and their required lifecycle schema is now present. Database-level proposal/request owner integrity is addressed in pending migration 0012; end-to-end two-account tenant-isolation testing remains to be completed.
