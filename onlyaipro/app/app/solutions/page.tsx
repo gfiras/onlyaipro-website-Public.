@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -89,14 +89,14 @@ export default function SolutionsPage() {
   const t = copy[locale];
   const rtl = locale === "ar";
 
-  async function refreshPortfolio(accessToken: string) {
+  const refreshPortfolio = useCallback(async (accessToken: string) => {
     const response = await fetch("/api/solutions/portfolio", {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store"
     });
     const payload = await response.json() as { requests?: SavedRequest[] };
     if (response.ok) setSaved(payload.requests ?? []);
-  }
+  }, []);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("locale");
@@ -110,7 +110,7 @@ export default function SolutionsPage() {
   useEffect(() => {
     if (!session) { setSaved([]); return; }
     refreshPortfolio(session.access_token).catch(() => setMessage(t.error));
-  }, [session, t.error]);
+  }, [session, t.error, refreshPortfolio]);
 
   async function authenticate(event: FormEvent) {
     event.preventDefault();
