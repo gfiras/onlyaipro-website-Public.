@@ -89,6 +89,15 @@ export default function SolutionsPage() {
   const t = copy[locale];
   const rtl = locale === "ar";
 
+  async function refreshPortfolio(accessToken: string) {
+    const response = await fetch("/api/solutions/portfolio", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store"
+    });
+    const payload = await response.json() as { requests?: SavedRequest[] };
+    if (response.ok) setSaved(payload.requests ?? []);
+  }
+
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("locale");
     if (requested && ["en","fr","ar"].includes(requested)) setLocale(requested as Locale);
@@ -100,11 +109,7 @@ export default function SolutionsPage() {
 
   useEffect(() => {
     if (!session) { setSaved([]); return; }
-    fetch("/api/solutions/portfolio", { headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store" })
-      .then(async (response) => {
-        const payload = await response.json() as { requests?: SavedRequest[] };
-        if (response.ok) setSaved(payload.requests ?? []);
-      }).catch(() => setMessage(t.error));
+    refreshPortfolio(session.access_token).catch(() => setMessage(t.error));
   }, [session, t.error]);
 
   async function authenticate(event: FormEvent) {
@@ -175,6 +180,7 @@ export default function SolutionsPage() {
       if (!response.ok) throw new Error(payload.error ?? t.error);
       setProposals(payload.proposals ?? []);
       setProposalMessage(payload.message ?? t.error);
+      await refreshPortfolio(session.access_token);
     } catch (error) {
       setProposalMessage(error instanceof Error ? error.message : t.error);
     } finally { setBusy(false); }
@@ -193,6 +199,7 @@ export default function SolutionsPage() {
       if (!response.ok) throw new Error(payload.error ?? t.error);
       setSelectedProposalId(proposalId);
       setProposalMessage(payload.message ?? t.error);
+      await refreshPortfolio(session.access_token);
     } catch (error) {
       setProposalMessage(error instanceof Error ? error.message : t.error);
     } finally { setBusy(false); }
