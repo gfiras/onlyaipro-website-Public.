@@ -1,4 +1,4 @@
-import { getClarifyingQuestions, type Locale } from "./solution-architect.ts";
+import { getClarifyingQuestions, hasPotentialSensitiveData, type Locale } from "./solution-architect.ts";
 
 type Input = {
   description: string;
@@ -39,7 +39,7 @@ export async function generateClarificationQuestions(input: Input): Promise<Resu
   const apiKey = process.env.ONLYAIPRO_AI_API_KEY;
   const model = process.env.ONLYAIPRO_AI_MODEL;
 
-  if (!input.consentToExternalProcessing || !baseUrl || !apiKey || !model) {
+  if (hasPotentialSensitiveData(input.description) || !input.consentToExternalProcessing || !baseUrl || !apiKey || !model) {
     return { questions: fallback, mode: "guided_intake" };
   }
 
