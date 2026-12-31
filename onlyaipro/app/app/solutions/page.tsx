@@ -14,7 +14,7 @@ type Locale = "en" | "fr" | "ar";
 type SavedRequest = { id: string; request_title: string; status: string; created_at: string };
 type ProposalLine = { id: string; line_type: string; title: string; provider_name: string | null; amount: number | null; currency: string; billing_interval: string; verification: string; source_url: string | null };
 type Proposal = { id: string; option_key: string; title: string; summary: string; estimated_days_min: number; estimated_days_max: number; currency: string; total_setup_amount: number; recurring_monthly_amount: number; annual_billed_total: number; status: string; lines: ProposalLine[] };
-type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; notice: string };
+type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; agent_mode: "model_assisted" | "guided_intake"; notice: string };
 const copy = {
   en: {
     back:"← OnlyAiPro", kicker:"SOLUTION STUDIO", title:"Start with the outcome you need.",
@@ -23,6 +23,8 @@ const copy = {
     titleField:"What should we call this project?", business:"Business type", businessPlaceholder:"e.g. Clinic, online store, agency", description:"Describe what you want to achieve", descPlaceholder:"Explain the current process, what should change, who will use the system, and any tools you already use. Do not include patient or other sensitive personal data.",
     locale:"Language", submit:"Save request and clarify scope", saving:"Saving…", signOut:"Sign out", authRequired:"Sign in or create an account to save your request in your private workspace.",
     questions:"A few questions to define the scope", answers:"Your answers", saveAnswers:"Save answers", saved:"Your saved requests", empty:"No saved requests yet.",
+    guidedMode:"Guided intake is active. No external AI provider is configured, so your description is not sent to a model.",
+    modelMode:"AI-assisted clarification is active using the provider you consented to.",
     note:"No purchase or paid service is activated here. This first release saves the brief and clarifies scope; it does not yet generate a final quote or claim integrations have passed testing.",
     aiConsent:"I consent to sending this project description to the configured AI provider for analysis. If no provider is configured, the request stays in guided mode.",
     privacy:"Privacy note: do not enter real patient records, health details, passwords, payment data, or API keys.",
@@ -36,6 +38,8 @@ const copy = {
     titleField:"Comment nommer ce projet ?", business:"Type d'activité", businessPlaceholder:"Ex. : clinique, boutique en ligne, agence", description:"Décrivez votre objectif", descPlaceholder:"Expliquez le processus actuel, le résultat souhaité, les utilisateurs et les outils existants. N'incluez aucune donnée personnelle sensible.",
     locale:"Langue", submit:"Enregistrer et préciser le besoin", saving:"Enregistrement…", signOut:"Déconnexion", authRequired:"Connectez-vous ou créez un compte pour enregistrer votre demande dans votre espace privé.",
     questions:"Quelques questions pour définir le périmètre", answers:"Vos réponses", saveAnswers:"Enregistrer les réponses", saved:"Vos demandes enregistrées", empty:"Aucune demande enregistrée.",
+    guidedMode:"Le mode guidé est actif. Aucun fournisseur d'IA externe n'est configuré ; votre description n'est donc pas envoyée à un modèle.",
+    modelMode:"La clarification assistée par IA est active avec le fournisseur auquel vous avez consenti.",
     note:"Aucun achat ni service payant n'est activé ici. Cette première version enregistre le besoin et le clarifie ; elle ne génère pas encore de devis final et ne prétend pas que les intégrations ont été testées.",
     aiConsent:"J'accepte l'envoi de cette description au fournisseur d'IA configuré pour analyse. Sans fournisseur configuré, la demande reste en mode guidé.",
     privacy:"Confidentialité : n'ajoutez aucun dossier patient, détail médical, mot de passe, donnée bancaire ou clé API.",
@@ -49,6 +53,8 @@ const copy = {
     titleField:"ما اسم المشروع؟", business:"نوع النشاط", businessPlaceholder:"مثال: عيادة، متجر إلكتروني، وكالة", description:"اشرح النتيجة التي تريد تحقيقها", descPlaceholder:"اشرح طريقة العمل الحالية، وما تريد تغييره، ومن سيستخدم النظام، والأدوات التي تستعملها حالياً. لا تكتب بيانات مرضى أو معلومات شخصية حساسة.",
     locale:"اللغة", submit:"حفظ الطلب وتحديد الاحتياجات", saving:"جارٍ الحفظ…", signOut:"تسجيل الخروج", authRequired:"سجّل الدخول أو أنشئ حساباً لحفظ طلبك في مساحة عملك الخاصة.",
     questions:"بعض الأسئلة لتحديد نطاق العمل", answers:"إجاباتك", saveAnswers:"حفظ الإجابات", saved:"طلباتك المحفوظة", empty:"لا توجد طلبات محفوظة بعد.",
+    guidedMode:"وضع التوجيه الأساسي نشط. لا يوجد مزود ذكاء اصطناعي خارجي مهيأ، لذلك لا يُرسل وصفك إلى أي نموذج.",
+    modelMode:"تحليل الاحتياجات بمساعدة الذكاء الاصطناعي نشط باستخدام المزود الذي وافقت عليه.",
     note:"لا يتم هنا شراء أي خدمة أو تفعيل أي اشتراك مدفوع. هذه النسخة الأولية تحفظ الطلب وتوضح الاحتياجات؛ ولا تقدم بعد عرض سعر نهائياً أو تدّعي نجاح اختبارات التكامل.",
     aiConsent:"أوافق على إرسال وصف المشروع إلى مزود الذكاء الاصطناعي المهيأ لتحليله. إذا لم يكن هناك مزود مهيأ، يبقى الطلب في وضع التوجيه الأساسي.",
     privacy:"تنبيه الخصوصية: لا تدخل ملفات مرضى حقيقية أو تفاصيل صحية أو كلمات مرور أو بيانات دفع أو مفاتيح API.",
@@ -68,6 +74,7 @@ export default function SolutionsPage() {
   const [description, setDescription] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
+  const [agentMode, setAgentMode] = useState<"model_assisted" | "guided_intake">("guided_intake");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [requestId, setRequestId] = useState("");
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -125,6 +132,7 @@ export default function SolutionsPage() {
       setRequestId(payload.request.id);
       setProposals([]); setProposalMessage(""); setSelectedProposalId("");
       setQuestions(payload.questions);
+      setAgentMode(payload.agent_mode);
       setAnswers({});
       setSaved((current) => [payload.request as SavedRequest, ...current]);
       setMessage(t.success);
@@ -213,6 +221,7 @@ export default function SolutionsPage() {
     </section>
     {questions.length > 0 && <section className="detail-panel solution-panel">
       <h2>{t.questions}</h2>
+      <p className="solution-agent-mode">{agentMode === "model_assisted" ? t.modelMode : t.guidedMode}</p>
       <form className="admin-form" onSubmit={saveAnswers}>
         {questions.map((question) => <label key={question}>{question}<textarea rows={2} value={answers[question] ?? ""} onChange={(event) => setAnswers((current) => ({ ...current, [question]: event.target.value }))} /></label>)}
         <button className="primary-link" disabled={busy}>{busy ? t.saving : t.saveAnswers}</button>
