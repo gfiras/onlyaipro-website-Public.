@@ -28,14 +28,14 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Added unit coverage for internal service fees and future-dated evidence.
 - Added unit and browser smoke coverage.
 - No live model provider is configured. The current intake uses deterministic clarification questions; it is not yet an autonomous generative AI consultant.
-- Migration 0011 now includes customer lifecycle tables, a provider-kind field, and a private verified-integration registry. It is in the PR branch only and has not been applied to Supabase. No production data has been changed.
-- The live Supabase catalog still has 13 published AI tools; it has no provider_kind column and no solution lifecycle tables yet. This was verified by read-only queries.
+- Migration 0011 was applied successfully to the dedicated Supabase project on 2026-12-31. It created the customer lifecycle tables, provider_kind field, private verified-integration registry, blueprint/test tables and internal service-rate table. The earlier empty catalog link table named `tool_integrations` was preserved as `catalog_tool_integrations_legacy`; no rows were lost.
+- The live Supabase catalog still has 13 published AI tools. Migration 0011 is now recorded in the migration history and all 11 new lifecycle/registry tables are present; RLS is enabled on each. Customer-facing tables grant authenticated SELECT only, internal registry/blueprint/rate tables are not granted to anon/authenticated, and service_role retains server-side access.
 
 ## Verification status
 - Earlier CI runs exposed a TypeScript interval inference issue in the proposal route; it was corrected.
 - Commit 39ea442 passed the full CI pipeline, including lint, typecheck, unit tests, audit, Next.js build, Cloudflare Worker build, Wrangler validation and Playwright E2E.
 - Follow-up commits added the customer portfolio, connector verification, safer proposal selection, quote-readiness corrections, intake privacy filtering and model-provider tests.
-- On latest head `f09f5a3`, CI run `53033243548` has passed install, lint, typecheck, unit tests and dependency audit. Next.js build, Worker build, Wrangler validation and Playwright E2E are still running; the latest head is not fully verified yet.
+- CI run `53033307819` on the previous head passed all stages, including lint, typecheck, unit tests, dependency audit, Next.js build, Cloudflare Worker build, Wrangler validation and Playwright E2E. The migration compatibility fix was committed as `b6e3411`; CI run `53034004349` for this latest head is in progress and must finish before PR review.
 - Proposal options cannot currently be generated because the verified solution blueprint library and OnlyAiPro service price book are intentionally empty. The engine returns no quote rather than inventing costs or dates.
 
 ## Release and spending boundaries
@@ -47,6 +47,6 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 ## Remaining hard blockers
 - No verified, tested solution blueprints or OnlyAiPro internal service rates are seeded; the quote engine correctly returns `needs_research` rather than inventing an offer.
 - The current 13-tool registry is mostly AI software. It is not yet a sufficiently broad SaaS/communications/booking/infrastructure catalog for real-world business systems.
-- Existing published tool records do not yet contain provider classifications; migration 0011 adds the field but has not been applied.
+- Existing published tool records now have the `provider_kind` column (default `ai_tool`); classifications still need review before introducing non-AI providers.
 - No sandbox execution runner, real integration credentials, payment gateway, or production orchestration has been activated.
-- The customer portfolio API and UI are coded but depend on migration 0011 being applied after explicit approval.
+- The customer portfolio API and UI are coded and their required lifecycle schema is now present; end-to-end two-account tenant-isolation testing remains to be completed.
