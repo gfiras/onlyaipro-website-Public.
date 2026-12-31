@@ -150,7 +150,8 @@ export async function POST(request: NextRequest) {
       currency: String(setupRate.currency),
       interval: "one_time",
       verified: true,
-      sourceUrl: null
+      sourceUrl: null,
+      sourceRequired: false
     };
     const tier = blueprint.option_tier as SolutionTier;
     if (!["starter", "balanced", "advanced"].includes(tier)) continue;
