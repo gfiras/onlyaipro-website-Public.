@@ -14,6 +14,7 @@ export type BlueprintCostLine = {
   interval: "one_time" | "month" | "year";
   verified: boolean;
   sourceUrl: string | null;
+  sourceRequired?: boolean;
 };
 
 export type BlueprintCandidate = {
@@ -118,7 +119,7 @@ export function estimateBlueprintQuote(candidate: BlueprintCandidate): QuoteEsti
     line.amount === null ||
     !Number.isFinite(line.amount) ||
     line.amount < 0 ||
-    !line.sourceUrl?.startsWith("https://")
+    (line.sourceRequired !== false && !line.sourceUrl?.startsWith("https://"))
   )) return null;
 
   const currencies = new Set(lines.map((line) => line.currency));
