@@ -29,7 +29,8 @@ const completeBlueprint = {
     currency: "USD",
     interval: "one_time",
     verified: true,
-    sourceUrl: "https://onlyaipro.com/service-rates"
+    sourceUrl: null,
+    sourceRequired: false
   }
 };
 
@@ -77,4 +78,15 @@ test("different currencies cannot be silently summed", () => {
     serviceFee: { ...completeBlueprint.serviceFee, currency: "EUR" }
   };
   assert.equal(estimateBlueprintQuote(mixed), null);
+});
+
+test("internal OnlyAiPro service fees do not require third-party vendor source URLs", () => {
+  const quote = estimateBlueprintQuote(completeBlueprint);
+  assert.ok(quote);
+  assert.equal(quote.oneTimeTotal, 120);
+});
+
+test("future-dated blueprint verification cannot produce a quote", () => {
+  const future = { ...completeBlueprint, lastTestedAt: new Date(Date.now() + 86400000).toISOString() };
+  assert.equal(estimateBlueprintQuote(future), null);
 });
