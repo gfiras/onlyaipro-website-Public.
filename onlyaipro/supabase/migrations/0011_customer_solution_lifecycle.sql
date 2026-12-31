@@ -147,6 +147,7 @@ create table public.solution_blueprints (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
   business_domain text not null,
+  option_tier text not null check (option_tier in ('starter','balanced','advanced')),
   outcome text not null,
   status text not null default 'draft'
     check (status in ('draft','in_review','verified','retired')),
