@@ -140,3 +140,80 @@ to authenticated;
 -- No browser-side INSERT/UPDATE/DELETE grants or policies are created.
 -- Trusted API routes validate the user's access token, then write using the
 -- server-only service-role client and the verified auth.users.id.
+
+-- Reviewed solution blueprints are the platform's reusable "tested tools-to-outcome" knowledge.
+-- A blueprint is not customer-facing until its components and acceptance tests pass review.
+create table public.solution_blueprints (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  business_domain text not null,
+  outcome text not null,
+  status text not null default 'draft'
+    check (status in ('draft','in_review','verified','retired')),
+  test_status text not null default 'untested'
+    check (test_status in ('untested','passed','failed')),
+  estimated_days_min integer check (estimated_days_min is null or estimated_days_min > 0),
+  estimated_days_max integer check (estimated_days_max is null or estimated_days_max >= estimated_days_min),
+  constraints jsonb not null default '[]'::jsonb,
+  last_tested_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (status <> 'verified' or (test_status = 'passed' and last_tested_at is not null))
+);
+
+create table public.solution_blueprint_translations (
+  blueprint_id uuid not null references public.solution_blueprints(id) on delete cascade,
+  locale text not null check (locale in ('en','fr','ar')),
+  title text not null,
+  summary text not null,
+  primary key (blueprint_id, locale)
+);
+
+create table public.solution_blueprint_components (
+  id uuid primary key default gen_random_uuid(),
+  blueprint_id uuid not null references public.solution_blueprints(id) on delete cascade,
+  tool_id uuid not null references public.tools(id) on delete restrict,
+  component_role text not null,
+  required boolean not null default true,
+  integration_method text,
+  setup_notes text,
+  verification text not null default 'unconfirmed'
+    check (verification in ('verified','needs_review','unconfirmed')),
+  source_url text,
+  created_at timestamptz not null default now(),
+  unique (blueprint_id, tool_id, component_role),
+  check (source_url is null or source_url ~ '^https://')
+);
+
+create table public.solution_blueprint_tests (
+  id uuid primary key default gen_random_uuid(),
+  blueprint_id uuid not null references public.solution_blueprints(id) on delete cascade,
+  test_name text not null,
+  expected_result text not null,
+  actual_result text,
+  status text not null default 'not_run'
+    check (status in ('not_run','passed','failed','blocked')),
+  evidence_url text,
+  tested_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (evidence_url is null or evidence_url ~ '^https://'),
+  check (status <> 'passed' or (actual_result is not null and tested_at is not null))
+);
+
+create index solution_blueprints_status_domain_idx
+  on public.solution_blueprints(status, business_domain);
+create index solution_blueprint_components_blueprint_idx
+  on public.solution_blueprint_components(blueprint_id);
+create index solution_blueprint_tests_blueprint_idx
+  on public.solution_blueprint_tests(blueprint_id, status);
+
+alter table public.solution_blueprints enable row level security;
+alter table public.solution_blueprint_translations enable row level security;
+alter table public.solution_blueprint_components enable row level security;
+alter table public.solution_blueprint_tests enable row level security;
+
+-- Blueprints and test evidence are internal operating knowledge. Only trusted
+-- server-side service-role operations may read or change them.
+revoke all on public.solution_blueprints, public.solution_blueprint_translations,
+  public.solution_blueprint_components, public.solution_blueprint_tests
+from anon, authenticated;
