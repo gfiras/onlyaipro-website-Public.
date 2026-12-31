@@ -169,3 +169,13 @@ export function getQuoteReadiness(candidate: BlueprintCandidate) {
     ]
   };
 }
+
+export function hasPotentialSensitiveData(value: string): boolean {
+  const patterns = [
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
+    /\b(?:sk-[A-Za-z0-9_-]{16,}|api[_ -]?key\s*[:=]\s*[^\s,;]{8,})/i,
+    /\b(?:credit card|card number|iban|passport|national id|patient id)\s*[:#=]?\s*[A-Z0-9 -]{7,}/i,
+    /\b(?:patient|client)\s+(?:name|record)\s*[:=]\s*[A-Z][A-Za-z -]{2,}/i
+  ];
+  return patterns.some((pattern) => pattern.test(value));
+}
