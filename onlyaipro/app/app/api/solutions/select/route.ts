@@ -58,9 +58,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not save your selection. The pending preview record was rolled back." }, { status: 500 });
   }
 
-  await clients.admin.from("customer_requests")
+  const { error: requestUpdateError } = await clients.admin.from("customer_requests")
     .update({ status: "selected", updated_at: new Date().toISOString() })
     .eq("id", proposal.request_id).eq("user_id", authData.user.id);
+  if (requestUpdateError) {
+    await clients.admin.from("solution_proposals").update({ status: "presented" }).eq("id", proposal.id).eq("user_id", authData.user.id);
+    await clients.admin.from("solution_previews").delete().eq("id", preview.id).eq("user_id", authData.user.id);
+    return NextResponse.json({ error: "Could not update your project status. The selection was rolled back." }, { status: 500 });
+  }
 
   return NextResponse.json({
     ok: true,
