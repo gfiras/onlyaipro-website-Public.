@@ -45,3 +45,11 @@ test("Arabic locale switches document language and direction", async ({ page }) 
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
+
+
+test("Solution Studio explains the customer-first intake and privacy boundary", async ({ page }) => {
+  await page.goto("/solutions");
+  await expect(page.getByRole("heading", { name: /Start with the outcome you need/i })).toBeVisible();
+  await expect(page.getByText(/Do not include patient or other sensitive personal data/i)).toBeVisible();
+  await expect(page.getByText(/does not yet generate a final quote/i)).toBeVisible();
+});
