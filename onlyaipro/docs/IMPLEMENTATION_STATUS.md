@@ -34,7 +34,8 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 ## Verification status
 - Earlier CI runs exposed a TypeScript interval inference issue in the proposal route; it was corrected.
 - Commit 39ea442 passed the full CI pipeline, including lint, typecheck, unit tests, audit, Next.js build, Cloudflare Worker build, Wrangler validation and Playwright E2E.
-- Follow-up commits added the customer portfolio, connector verification and quote-readiness corrections. Latest run 53032642076 is in progress; do not treat those later changes as fully verified until it completes.
+- Follow-up commits added the customer portfolio, connector verification, safer proposal selection, quote-readiness corrections, intake privacy filtering and model-provider tests.
+- On latest head `f09f5a3`, CI run `53033243548` has passed install, lint, typecheck, unit tests and dependency audit. Next.js build, Worker build, Wrangler validation and Playwright E2E are still running; the latest head is not fully verified yet.
 - Proposal options cannot currently be generated because the verified solution blueprint library and OnlyAiPro service price book are intentionally empty. The engine returns no quote rather than inventing costs or dates.
 
 ## Release and spending boundaries
@@ -46,5 +47,6 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 ## Remaining hard blockers
 - No verified, tested solution blueprints or OnlyAiPro internal service rates are seeded; the quote engine correctly returns `needs_research` rather than inventing an offer.
 - The current 13-tool registry is mostly AI software. It is not yet a sufficiently broad SaaS/communications/booking/infrastructure catalog for real-world business systems.
+- Existing published tool records do not yet contain provider classifications; migration 0011 adds the field but has not been applied.
 - No sandbox execution runner, real integration credentials, payment gateway, or production orchestration has been activated.
 - The customer portfolio API and UI are coded but depend on migration 0011 being applied after explicit approval.
