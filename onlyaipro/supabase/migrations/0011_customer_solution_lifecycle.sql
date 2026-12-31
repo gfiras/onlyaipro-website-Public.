@@ -151,6 +151,34 @@ to authenticated;
 -- Trusted API routes validate the user's access token, then write using the
 -- server-only service-role client and the verified auth.users.id.
 
+-- Verified integration registry: a component cannot be quoted merely because
+-- someone typed an integration method into a blueprint.
+create table public.tool_integrations (
+  id uuid primary key default gen_random_uuid(),
+  tool_id uuid not null references public.tools(id) on delete restrict,
+  integration_name text not null,
+  integration_type text not null
+    check (integration_type in ('native_api','native_app','webhook','automation_platform','manual')),
+  auth_method text not null
+    check (auth_method in ('api_key','oauth2','webhook_secret','none','manual')),
+  status text not null default 'draft'
+    check (status in ('draft','verified','retired')),
+  docs_url text not null check (docs_url ~ '^https://'),
+  supports_actions jsonb not null default '[]'::jsonb,
+  rate_limit_notes text,
+  data_processing_notes text,
+  last_tested_at timestamptz,
+  test_evidence_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (tool_id, integration_name),
+  check (test_evidence_url is null or test_evidence_url ~ '^https://'),
+  check (status <> 'verified' or (last_tested_at is not null and test_evidence_url is not null))
+);
+create index tool_integrations_tool_status_idx on public.tool_integrations(tool_id,status);
+alter table public.tool_integrations enable row level security;
+revoke all on public.tool_integrations from anon, authenticated;
+
 -- Reviewed solution blueprints are the platform's reusable "tested tools-to-outcome" knowledge.
 -- A blueprint is not customer-facing until its components and acceptance tests pass review.
 create table public.solution_blueprints (
@@ -184,6 +212,7 @@ create table public.solution_blueprint_components (
   id uuid primary key default gen_random_uuid(),
   blueprint_id uuid not null references public.solution_blueprints(id) on delete cascade,
   tool_id uuid not null references public.tools(id) on delete restrict,
+  integration_id uuid not null references public.tool_integrations(id) on delete restrict,
   component_role text not null,
   required boolean not null default true,
   integration_method text,
