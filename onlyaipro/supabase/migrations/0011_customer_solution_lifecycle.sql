@@ -31,6 +31,7 @@ create table public.solution_proposals (
   currency char(3) not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
   total_setup_amount numeric(12,2) check (total_setup_amount is null or total_setup_amount >= 0),
   recurring_monthly_amount numeric(12,2) check (recurring_monthly_amount is null or recurring_monthly_amount >= 0),
+  annual_billed_total numeric(12,2) check (annual_billed_total is null or annual_billed_total >= 0),
   cost_status text not null default 'needs_verification'
     check (cost_status in ('needs_verification','partially_verified','verified')),
   assumptions jsonb not null default '[]'::jsonb,
