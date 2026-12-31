@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
   if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
 
   const { data: blueprints, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
-    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tools(id,slug,status,verification,pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active,tool_sources(source_url,reliability,checked_at)))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
+    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tools(id,slug,status,verification,tool_translations(locale,name),pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active,tool_sources(source_url,reliability,checked_at)))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
     .eq("status", "verified").eq("test_status", "passed")
     .order("estimated_days_min", { ascending: true });
   if (blueprintError) return NextResponse.json({ error: "Could not load the verified solution library." }, { status: 502 });
@@ -130,7 +130,9 @@ export async function POST(request: NextRequest) {
     const vendorCosts = componentTools.map(({ component, tool }) => {
       const selected = pickVendorPlan(tool as Record<string, unknown>);
       if (!selected) return null;
-      return { ...selected, name: `${selected.name} — ${String(tool?.slug ?? component.component_role)}` };
+      const translations = asRows(tool?.tool_translations as Record<string, unknown> | Record<string, unknown>[] | null);
+      const toolName = String((translations.find((row) => row.locale === customerRequest.locale) ?? translations.find((row) => row.locale === "en"))?.name ?? tool?.slug ?? component.component_role);
+      return { ...selected, name: `${selected.name} — ${toolName}` };
     });
     if (vendorCosts.some((line) => line === null)) continue;
 
@@ -228,7 +230,7 @@ export async function POST(request: NextRequest) {
       tool_id: index < option.candidate.costs.length ? toolIds[index] : null,
       line_type: index < option.candidate.costs.length ? "third_party_tool" : "setup",
       title: line.name,
-      provider_name: index < option.candidate.costs.length ? "Third-party provider" : "OnlyAiPro",
+      provider_name: index < option.candidate.costs.length ? line.name.split(" — ").pop() ?? "Third-party provider" : "OnlyAiPro",
       amount: line.amount,
       currency: line.currency,
       billing_interval: line.interval,
