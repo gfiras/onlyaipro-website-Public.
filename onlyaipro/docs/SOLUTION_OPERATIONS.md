@@ -58,7 +58,8 @@ If any condition is missing, return a research-needed response. Never fabricate 
 
 ## Release sequence
 1. Review PR #14 and wait for the latest full CI run to pass.
-2. Migration 0011 is applied to the dedicated Supabase project; verify schema, RLS, grants and tenant isolation with two separate test accounts.
+2. Migration 0011 is applied to the dedicated Supabase project. Migration 0012 adds a composite proposal/request ownership constraint and must be explicitly approved before application.
+3. Verify schema, RLS, grants and tenant isolation with two separate test accounts.
 3. Verify table existence, RLS, grants and tenant isolation with two separate test accounts.
 4. Seed one provider/integration pair at a time with official evidence.
 5. Build and test one complete blueprint before enabling quote generation.
