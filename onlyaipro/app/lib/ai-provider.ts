@@ -1,4 +1,4 @@
-import { getClarifyingQuestions, type Locale } from "@/lib/solution-architect";
+import { getClarifyingQuestions, type Locale } from "./solution-architect";
 
 type Input = {
   description: string;
