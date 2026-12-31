@@ -36,10 +36,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Only a verified proposal that has been presented can be selected." }, { status: 409 });
   }
 
-  const { error: updateError } = await clients.admin.from("solution_proposals")
-    .update({ status: "selected" }).eq("id", proposal.id).eq("user_id", authData.user.id);
-  if (updateError) return NextResponse.json({ error: "Could not save your selection." }, { status: 500 });
-
   const { data: preview, error: previewError } = await clients.admin.from("solution_previews")
     .upsert({
       proposal_id: proposal.id,
@@ -51,7 +47,20 @@ export async function POST(request: NextRequest) {
     }, { onConflict: "proposal_id" })
     .select("id,status,test_report,limitations")
     .single();
-  if (previewError || !preview) return NextResponse.json({ error: "Selection saved, but the preview record could not be created." }, { status: 500 });
+  if (previewError || !preview) return NextResponse.json({ error: "Could not create the pending preview record. Your proposal remains unchanged." }, { status: 500 });
+
+  const { data: updatedProposal, error: updateError } = await clients.admin.from("solution_proposals")
+    .update({ status: "selected" })
+    .eq("id", proposal.id).eq("user_id", authData.user.id).eq("status", "presented")
+    .select("id").maybeSingle();
+  if (updateError || !updatedProposal) {
+    await clients.admin.from("solution_previews").delete().eq("id", preview.id).eq("user_id", authData.user.id);
+    return NextResponse.json({ error: "Could not save your selection. The pending preview record was rolled back." }, { status: 500 });
+  }
+
+  await clients.admin.from("customer_requests")
+    .update({ status: "selected", updated_at: new Date().toISOString() })
+    .eq("id", proposal.request_id).eq("user_id", authData.user.id);
 
   return NextResponse.json({
     ok: true,
