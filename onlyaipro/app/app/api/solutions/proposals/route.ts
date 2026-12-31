@@ -210,18 +210,19 @@ export async function POST(request: NextRequest) {
         estimated_days_min: option.candidate.estimatedDaysMin,
         estimated_days_max: option.candidate.estimatedDaysMax,
         currency: quote.currency,
-        total_setup_amount: quote.oneTimeTotal,
-        recurring_monthly_amount: quote.monthlyTotal,
-        cost_status: "verified",
-        assumptions: ["All prices are based on current verified source records.", "Vendor subscriptions are billed separately by the respective providers."],
+        total_setup_amount: null,
+        recurring_monthly_amount: null,
+        cost_status: "needs_verification",
+        assumptions: ["All prices are based on current verified source records.", "Vendor subscriptions are billed separately by the respective providers.", "Monthly recurring amount is a comparison equivalent; vendor billing intervals are shown on each line item."],
         exclusions: ["No vendor account is purchased or activated by this proposal.", "No production deployment occurs before explicit customer approval."],
-        status: "presented"
+        status: "draft"
       }, { onConflict: "request_id,option_key" })
       .select("id,option_key,title,summary,estimated_days_min,estimated_days_max,currency,total_setup_amount,recurring_monthly_amount,cost_status,status")
       .single();
     if (proposalError || !proposal) continue;
 
-    await auth.pair.admin.from("proposal_line_items").delete().eq("proposal_id", proposal.id);
+    const { error: deleteLinesError } = await auth.pair.admin.from("proposal_line_items").delete().eq("proposal_id", proposal.id);
+    if (deleteLinesError) continue;
     const lineItems = quote.lines.map((line, index) => ({
       proposal_id: proposal.id,
       tool_id: index < option.candidate.costs.length ? toolIds[index] : null,
@@ -237,7 +238,15 @@ export async function POST(request: NextRequest) {
     const { data: savedLines, error: linesError } = await auth.pair.admin.from("proposal_line_items")
       .insert(lineItems).select("id,line_type,title,provider_name,amount,currency,billing_interval,verification,source_url");
     if (linesError) continue;
-    proposals.push({ ...proposal, lines: savedLines ?? [] });
+    const { error: presentError } = await auth.pair.admin.from("solution_proposals")
+      .update({
+        total_setup_amount: quote.oneTimeTotal,
+        recurring_monthly_amount: quote.monthlyTotal,
+        cost_status: "verified",
+        status: "presented"
+      }).eq("id", proposal.id).eq("user_id", auth.user.id);
+    if (presentError) continue;
+    proposals.push({ ...proposal, total_setup_amount: quote.oneTimeTotal, recurring_monthly_amount: quote.monthlyTotal, cost_status: "verified", status: "presented", lines: savedLines ?? [] });
   }
 
   if (proposals.length) {
