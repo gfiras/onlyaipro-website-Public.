@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateClarificationQuestions } from "@/lib/ai-provider";
-import type { Locale } from "@/lib/solution-architect";
+import { hasPotentialSensitiveData, type Locale } from "@/lib/solution-architect";
 
 const locales = new Set<Locale>(["en", "fr", "ar"]);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -77,6 +77,9 @@ export async function POST(request: NextRequest) {
   const locale = clean(body.locale, 2) as Locale;
   if (title.length < 3 || description.length < 20 || !locales.has(locale)) {
     return NextResponse.json({ error: "Provide a title, at least 20 characters of detail, and a supported language." }, { status: 400 });
+  }
+  if (hasPotentialSensitiveData(description)) {
+    return NextResponse.json({ error: "Remove personal contact details, patient identifiers, payment details and API secrets. Describe the workflow using synthetic examples only." }, { status: 400 });
   }
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
