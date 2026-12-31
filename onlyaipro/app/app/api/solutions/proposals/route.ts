@@ -214,6 +214,7 @@ export async function POST(request: NextRequest) {
         currency: quote.currency,
         total_setup_amount: null,
         recurring_monthly_amount: null,
+        annual_billed_total: null,
         cost_status: "needs_verification",
         assumptions: ["All prices are based on current verified source records.", "Vendor subscriptions are billed separately by the respective providers.", "Monthly recurring amount is a comparison equivalent; vendor billing intervals are shown on each line item."],
         exclusions: ["No vendor account is purchased or activated by this proposal.", "No production deployment occurs before explicit customer approval."],
@@ -244,11 +245,12 @@ export async function POST(request: NextRequest) {
       .update({
         total_setup_amount: quote.oneTimeTotal,
         recurring_monthly_amount: quote.monthlyTotal,
+        annual_billed_total: quote.annualOnlyCosts,
         cost_status: "verified",
         status: "presented"
       }).eq("id", proposal.id).eq("user_id", auth.user.id);
     if (presentError) continue;
-    proposals.push({ ...proposal, total_setup_amount: quote.oneTimeTotal, recurring_monthly_amount: quote.monthlyTotal, cost_status: "verified", status: "presented", lines: savedLines ?? [] });
+    proposals.push({ ...proposal, total_setup_amount: quote.oneTimeTotal, recurring_monthly_amount: quote.monthlyTotal, annual_billed_total: quote.annualOnlyCosts, cost_status: "verified", status: "presented", lines: savedLines ?? [] });
   }
 
   if (proposals.length) {
