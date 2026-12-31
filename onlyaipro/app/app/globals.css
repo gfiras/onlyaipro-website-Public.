@@ -51,3 +51,11 @@
 .solution-page.rtl{text-align:right}
 .solution-page.rtl .solution-locale{justify-content:flex-start}
 @media(max-width:800px){.solution-cta{padding:9px 10px;font-size:11px}.solution-heading h1{font-size:40px}.solution-page{padding-top:28px}}
+
+.solution-option{border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:14px;background:#fbfcf9}
+.solution-option h3{font:750 18px Manrope,sans-serif;margin:12px 0 6px}
+.solution-option h4{font:700 13px Manrope,sans-serif;margin:18px 0 8px}
+.solution-option p{font-size:12px;line-height:1.65;color:var(--muted)}
+.solution-option .data-row small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.solution-option .data-row a{display:inline-block;font-size:10px;margin-top:4px}
+.solution-preview-pending{border-radius:9px;padding:12px;background:#fff8e8;color:#77531c;font-size:12px}
