@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     default: "OnlyAiPro — Discover the right AI tools",
     template: "%s | OnlyAiPro"
   },
-  description: "Discover, compare, and choose AI tools by task, budget, language, and verified evidence.",
+  description: "Turn your business needs into transparent, testable solutions assembled from verified AI tools and services.",
   applicationName: "OnlyAiPro",
   openGraph: {
     title: "OnlyAiPro — Discover the right AI tools",
