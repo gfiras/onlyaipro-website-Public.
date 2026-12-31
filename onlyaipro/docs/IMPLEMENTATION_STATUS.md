@@ -27,6 +27,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Corrected quote readiness so OnlyAiPro's own verified service fee does not incorrectly require a third-party vendor URL; future-dated verification timestamps are rejected.
 - Added unit coverage for internal service fees and future-dated evidence.
 - Added unit and browser smoke coverage.
+- Added a provider integration research shortlist for scheduling, CRM, messaging, transactional email, automation and payments. It is explicitly desk research only; no provider is marked verified or connected.
 - No live model provider is configured. The current intake uses deterministic clarification questions; it is not yet an autonomous generative AI consultant.
 - Migration 0011 was applied successfully to the dedicated Supabase project on 2026-12-31. It created the customer lifecycle tables, provider_kind field, private verified-integration registry, blueprint/test tables and internal service-rate table. The earlier empty catalog link table named `tool_integrations` was preserved as `catalog_tool_integrations_legacy`; no rows were lost.
 - Follow-up migration 0012 adds a composite foreign key ensuring every proposal's user_id matches the owner of its customer request. It is committed to this PR branch but NOT applied to Supabase; explicit approval is required before applying it.
