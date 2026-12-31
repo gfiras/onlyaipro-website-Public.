@@ -1,0 +1,48 @@
+# OnlyAiPro provider integration research backlog
+
+Reviewed: 2026-12-31
+Status: desk research only — no provider account connected, no credentials created, and no integration marked verified.
+
+## Selection rule
+
+Prioritize providers that let OnlyAiPro build useful business systems from customer outcomes: appointment booking, CRM, customer messaging, transactional email, workflow automation, and payments. Prefer documented APIs, OAuth where possible, webhooks, test/sandbox environments, and explicit action scopes. A provider appearing here is a research candidate, not an approved dependency or a tested integration.
+
+## Candidate shortlist
+
+| Capability | Candidate | Official developer documentation | Initial fit and constraints to verify |
+|---|---|---|---|
+| Appointment scheduling | Cal.com | https://cal.com/docs/api-reference/v2/introduction | API v2 supports OAuth and API-key authentication. Confirm the exact booking, availability, webhook scopes and plan/hosting constraints before a blueprint uses it. |
+| Appointment scheduling | Calendly | https://developer.calendly.com/docs/getting-started/introduction | API v2, embeds and webhooks are documented; API access and endpoint permissions vary by subscription and role. Verify the exact endpoint entitlement for each use case. |
+| CRM | HubSpot | https://developers.hubspot.com/docs/api-reference/latest/crm/understanding-the-crm | CRM objects, records and associations are documented. Verify OAuth scopes, account tier limits, API quotas and regional data-processing requirements. |
+| CRM | Pipedrive | https://developers.pipedrive.com/docs/api/v1 | Candidate for sales pipelines and contact workflows. Verify current API version, OAuth/app requirements, rate limits and commercial plan conditions. |
+| Messaging / SMS | Twilio | https://www.twilio.com/docs/messaging/api | Programmable Messaging API; country coverage, sender registration, channel approval, per-country costs and opt-in rules must be checked. |
+| WhatsApp messaging | Meta WhatsApp Business Platform | https://developers.facebook.com/documentation/business-messaging/whatsapp/overview | Direct Cloud API candidate. Verify business onboarding, template approval, country-specific pricing, messaging windows and customer consent. |
+| Transactional email | Resend | https://resend.com/docs | REST email API and webhooks. Verify sender-domain authentication, sending limits, regional processing and plan quotas. |
+| Transactional email | Twilio SendGrid | https://www.twilio.com/docs/sendgrid | Alternative email API. Verify domain authentication, deliverability controls, quotas and pricing. |
+| Workflow automation | Zapier | https://docs.zapier.com/api-reference/overview | Public APIs use OAuth; useful for connecting many third-party apps. Verify task limits, app availability and whether customer actions require paid Zapier plans. |
+| Payments | PayPal | https://developer.paypal.com/api/rest/integration | REST APIs use OAuth 2.0 and provide sandbox/live environments. Confirm Tunisia merchant eligibility, account type, settlement, fees and live onboarding before any product decision. |
+
+## Recommended first proof-of-concept sequence
+
+1. **Scheduling:** Cal.com first, Calendly second. Build a read-only availability check in a sandbox/test account before allowing booking writes.
+2. **CRM:** HubSpot first. Start with contact/deal reads and a narrowly scoped create/update test record.
+3. **Messaging:** Twilio or Meta WhatsApp, chosen per destination-country coverage and verified opt-in. Start with a test recipient and non-production sender.
+4. **Email:** Resend first for a small transactional-email proof; keep sending disabled until sender-domain and consent checks are complete.
+5. **Automation:** Zapier as an optional orchestration bridge, not the only source of truth for critical business state.
+6. **Payments:** Keep PayPal as a later commercial workstream. No live payment, purchase, subscription, or provider activation is authorized by this research.
+
+## Required verification before a registry row can become verified
+
+- Official API documentation and current version recorded.
+- Authentication method, minimum scopes, token refresh and revocation documented.
+- Exact supported actions and destructive side effects listed.
+- Sandbox or non-production test account used; successful request/response evidence retained.
+- Webhook signature verification and replay/idempotency behavior tested where relevant.
+- Rate limits, quotas, pricing, supported countries and account-tier dependencies checked.
+- Data processed, retention, subprocessors, and customer consent requirements reviewed.
+- Test evidence URL and last-tested timestamp recorded; re-test within 90 days.
+- Credentials stored only in an approved secret manager; never in catalog rows, source control, or browser code.
+
+## Current state
+
+No candidate in this document is a verified OnlyAiPro integration. The live registry remains empty. Do not create customer-facing price quotes or claim operational support from this desk research alone.
