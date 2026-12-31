@@ -24,6 +24,7 @@ const copy = {
     locale:"Language", submit:"Save request and clarify scope", saving:"Saving…", signOut:"Sign out", authRequired:"Sign in or create an account to save your request in your private workspace.",
     questions:"A few questions to define the scope", answers:"Your answers", saveAnswers:"Save answers", saved:"Your saved requests", empty:"No saved requests yet.",
     note:"No purchase or paid service is activated here. This first release saves the brief and clarifies scope; it does not yet generate a final quote or claim integrations have passed testing.",
+    aiConsent:"I consent to sending this project description to the configured AI provider for analysis. If no provider is configured, the request stays in guided mode.",
     privacy:"Privacy note: do not enter real patient records, health details, passwords, payment data, or API keys.",
     setup:"Customer sign-in is not configured yet. The service needs its Supabase public URL and publishable key.",
     authError:"Authentication failed. Check your details and try again.", success:"Request saved in your private workspace.", answersSaved:"Your answers were saved.", loading:"Loading…", error:"Something went wrong. Please try again."
@@ -36,6 +37,7 @@ const copy = {
     locale:"Langue", submit:"Enregistrer et préciser le besoin", saving:"Enregistrement…", signOut:"Déconnexion", authRequired:"Connectez-vous ou créez un compte pour enregistrer votre demande dans votre espace privé.",
     questions:"Quelques questions pour définir le périmètre", answers:"Vos réponses", saveAnswers:"Enregistrer les réponses", saved:"Vos demandes enregistrées", empty:"Aucune demande enregistrée.",
     note:"Aucun achat ni service payant n'est activé ici. Cette première version enregistre le besoin et le clarifie ; elle ne génère pas encore de devis final et ne prétend pas que les intégrations ont été testées.",
+    aiConsent:"J'accepte l'envoi de cette description au fournisseur d'IA configuré pour analyse. Sans fournisseur configuré, la demande reste en mode guidé.",
     privacy:"Confidentialité : n'ajoutez aucun dossier patient, détail médical, mot de passe, donnée bancaire ou clé API.",
     setup:"La connexion client n'est pas configurée. L'URL Supabase et la clé publique sont nécessaires.",
     authError:"Échec de l'authentification. Vérifiez vos informations.", success:"Demande enregistrée dans votre espace privé.", answersSaved:"Vos réponses ont été enregistrées.", loading:"Chargement…", error:"Une erreur est survenue. Réessayez."
@@ -48,6 +50,7 @@ const copy = {
     locale:"اللغة", submit:"حفظ الطلب وتحديد الاحتياجات", saving:"جارٍ الحفظ…", signOut:"تسجيل الخروج", authRequired:"سجّل الدخول أو أنشئ حساباً لحفظ طلبك في مساحة عملك الخاصة.",
     questions:"بعض الأسئلة لتحديد نطاق العمل", answers:"إجاباتك", saveAnswers:"حفظ الإجابات", saved:"طلباتك المحفوظة", empty:"لا توجد طلبات محفوظة بعد.",
     note:"لا يتم هنا شراء أي خدمة أو تفعيل أي اشتراك مدفوع. هذه النسخة الأولية تحفظ الطلب وتوضح الاحتياجات؛ ولا تقدم بعد عرض سعر نهائياً أو تدّعي نجاح اختبارات التكامل.",
+    aiConsent:"أوافق على إرسال وصف المشروع إلى مزود الذكاء الاصطناعي المهيأ لتحليله. إذا لم يكن هناك مزود مهيأ، يبقى الطلب في وضع التوجيه الأساسي.",
     privacy:"تنبيه الخصوصية: لا تدخل ملفات مرضى حقيقية أو تفاصيل صحية أو كلمات مرور أو بيانات دفع أو مفاتيح API.",
     setup:"تسجيل حسابات العملاء غير مهيأ بعد. يلزم إعداد رابط Supabase ومفتاح النشر العام.",
     authError:"تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.", success:"تم حفظ الطلب في مساحة عملك الخاصة.", answersSaved:"تم حفظ إجاباتك.", loading:"جارٍ التحميل…", error:"حدث خطأ. حاول مرة أخرى."
@@ -63,6 +66,7 @@ export default function SolutionsPage() {
   const [title, setTitle] = useState("");
   const [businessType, setBusinessType] = useState("");
   const [description, setDescription] = useState("");
+  const [aiConsent, setAiConsent] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [requestId, setRequestId] = useState("");
@@ -114,7 +118,7 @@ export default function SolutionsPage() {
       const response = await fetch("/api/solutions/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ title, business_type: businessType, description, locale })
+        body: JSON.stringify({ title, business_type: businessType, description, locale, ai_processing_consent: aiConsent })
       });
       const payload = await response.json() as IntakeResult & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? t.error);
@@ -202,6 +206,7 @@ export default function SolutionsPage() {
           <label>{t.titleField}<input required minLength={3} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <label>{t.business}<input maxLength={80} placeholder={t.businessPlaceholder} value={businessType} onChange={(event) => setBusinessType(event.target.value)} /></label>
           <label>{t.description}<textarea required minLength={20} maxLength={6000} rows={7} placeholder={t.descPlaceholder} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+          <label className="solution-consent"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} /> <span>{t.aiConsent}</span></label>
           <button className="primary-link" disabled={busy}>{busy ? t.saving : t.submit}</button>
         </form>
       </>}
