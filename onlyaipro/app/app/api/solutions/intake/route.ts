@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getClarifyingQuestions, type Locale } from "@/lib/solution-architect";
+import { generateClarificationQuestions } from "@/lib/ai-provider";
+import type { Locale } from "@/lib/solution-architect";
 
 const locales = new Set<Locale>(["en", "fr", "ar"]);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -72,6 +73,7 @@ export async function POST(request: NextRequest) {
   const title = clean(body.title, 160);
   const description = clean(body.description, 6000);
   const businessType = clean(body.business_type, 80);
+  const aiConsent = body.ai_processing_consent === true;
   const locale = clean(body.locale, 2) as Locale;
   if (title.length < 3 || description.length < 20 || !locales.has(locale)) {
     return NextResponse.json({ error: "Provide a title, at least 20 characters of detail, and a supported language." }, { status: 400 });
@@ -83,6 +85,7 @@ export async function POST(request: NextRequest) {
     request_title: title,
     request_description: description,
     business_type: businessType || null,
+    ai_processing_consent: aiConsent,
     status: "clarifying",
     requirements: {}
   }).select("id,request_title,status,created_at").single();
@@ -91,11 +94,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not save your request. Please try again." }, { status: 500 });
   }
 
-  const questions = getClarifyingQuestions({ description, businessType, locale });
+  const agent = await generateClarificationQuestions({
+    description,
+    businessType,
+    locale,
+    consentToExternalProcessing: aiConsent
+  });
   return NextResponse.json({
     request: data,
-    questions,
-    agent_mode: "guided_intake",
+    questions: agent.questions,
+    agent_mode: agent.mode,
     notice: "This first release saves your brief and clarifies scope. It does not yet create a purchase-ready quote or claim that integrations have been tested."
   }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
