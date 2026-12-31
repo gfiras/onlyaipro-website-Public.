@@ -24,7 +24,10 @@ function parseQuestions(content: unknown): string[] | null {
       .filter((item): item is string => typeof item === "string")
       .map((item) => item.trim().slice(0, 240))
       .filter((item) => item.length >= 8);
-    return normalized.length === questions.length ? normalized : null;
+    const unsafe = /patient record|medical record|health details?|medical history|password|api key|credit card|dossier patient|données médicales|mot de passe|clé api|ملفات المرضى|بيانات المرضى|تفاصيل صحية|السجل الطبي|كلمة المرور|مفتاح api/i;
+    return normalized.length === questions.length && !normalized.some((question) => unsafe.test(question))
+      ? normalized
+      : null;
   } catch {
     return null;
   }
