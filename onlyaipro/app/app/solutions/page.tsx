@@ -13,7 +13,7 @@ const authClient = url && key
 type Locale = "en" | "fr" | "ar";
 type SavedRequest = { id: string; request_title: string; status: string; created_at: string };
 type ProposalLine = { id: string; line_type: string; title: string; provider_name: string | null; amount: number | null; currency: string; billing_interval: string; verification: string; source_url: string | null };
-type Proposal = { id: string; option_key: string; title: string; summary: string; estimated_days_min: number; estimated_days_max: number; currency: string; total_setup_amount: number; recurring_monthly_amount: number; status: string; lines: ProposalLine[] };
+type Proposal = { id: string; option_key: string; title: string; summary: string; estimated_days_min: number; estimated_days_max: number; currency: string; total_setup_amount: number; recurring_monthly_amount: number; annual_billed_total: number; status: string; lines: ProposalLine[] };
 type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; notice: string };
 const copy = {
   en: {
@@ -223,6 +223,7 @@ export default function SolutionsPage() {
         <h3>{proposal.title}</h3><p>{proposal.summary}</p>
         <div className="data-row"><span>{locale === "ar" ? "تكلفة الإعداد" : locale === "fr" ? "Frais de mise en place" : "One-time setup"}</span><strong>{proposal.total_setup_amount} {proposal.currency}</strong></div>
         <div className="data-row"><span>{locale === "ar" ? "التكلفة الشهرية المكافئة" : locale === "fr" ? "Équivalent mensuel récurrent" : "Monthly recurring equivalent"}</span><strong>{proposal.recurring_monthly_amount} {proposal.currency}</strong></div>
+        {proposal.annual_billed_total > 0 && <div className="data-row"><span>{locale === "ar" ? "اشتراكات تُدفع سنوياً" : locale === "fr" ? "Abonnements facturés annuellement" : "Annual-billed subscriptions"}</span><strong>{proposal.annual_billed_total} {proposal.currency}/year</strong></div>}
         <h4>{locale === "ar" ? "تفاصيل التكلفة" : locale === "fr" ? "Détail des coûts" : "Cost breakdown"}</h4>
         {proposal.lines.map((line) => <div className="data-row" key={line.id}><span>{line.title}<small>{line.provider_name} · {line.billing_interval}</small>{line.source_url && <a href={line.source_url} target="_blank" rel="noreferrer">Source ↗</a>}</span><strong>{line.amount ?? "—"} {line.currency}</strong></div>)}
         <button className="primary-link" type="button" disabled={busy || Boolean(selectedProposalId)} onClick={() => selectOption(proposal.id)}>{selectedProposalId === proposal.id ? (locale === "ar" ? "تم اختيار هذا الحل" : locale === "fr" ? "Option sélectionnée" : "Selected") : (locale === "ar" ? "اختيار هذا الحل" : locale === "fr" ? "Choisir cette solution" : "Select this option")}</button>
