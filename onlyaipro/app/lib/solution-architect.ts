@@ -109,7 +109,6 @@ export function estimateBlueprintQuote(candidate: BlueprintCandidate): QuoteEsti
     !candidate.integrationsVerified ||
     !candidate.serviceFee ||
     !candidate.serviceFee.verified ||
-    !candidate.serviceFee.sourceUrl?.startsWith("https://") ||
     candidate.costs.length === 0
   ) return null;
 
