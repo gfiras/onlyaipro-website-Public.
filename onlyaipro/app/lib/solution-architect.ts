@@ -105,6 +105,7 @@ export function estimateBlueprintQuote(candidate: BlueprintCandidate): QuoteEsti
     candidate.testStatus !== "passed" ||
     !candidate.lastTestedAt ||
     !Number.isFinite(Date.parse(candidate.lastTestedAt)) ||
+    Date.parse(candidate.lastTestedAt) > Date.now() ||
     Date.now() - Date.parse(candidate.lastTestedAt) > 90 * 86400000 ||
     !candidate.componentsVerified ||
     !candidate.integrationsVerified ||
