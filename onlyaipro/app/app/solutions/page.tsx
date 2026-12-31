@@ -12,6 +12,8 @@ const authClient = url && key
 
 type Locale = "en" | "fr" | "ar";
 type SavedRequest = { id: string; request_title: string; status: string; created_at: string };
+type ProposalLine = { id: string; line_type: string; title: string; provider_name: string | null; amount: number | null; currency: string; billing_interval: string; verification: string; source_url: string | null };
+type Proposal = { id: string; option_key: string; title: string; summary: string; estimated_days_min: number; estimated_days_max: number; currency: string; total_setup_amount: number; recurring_monthly_amount: number; status: string; lines: ProposalLine[] };
 type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; notice: string };
 const copy = {
   en: {
@@ -64,6 +66,9 @@ export default function SolutionsPage() {
   const [questions, setQuestions] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [requestId, setRequestId] = useState("");
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [proposalMessage, setProposalMessage] = useState("");
+  const [selectedProposalId, setSelectedProposalId] = useState("");
   const [saved, setSaved] = useState<SavedRequest[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -114,6 +119,7 @@ export default function SolutionsPage() {
       const payload = await response.json() as IntakeResult & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? t.error);
       setRequestId(payload.request.id);
+      setProposals([]); setProposalMessage(""); setSelectedProposalId("");
       setQuestions(payload.questions);
       setAnswers({});
       setSaved((current) => [payload.request as SavedRequest, ...current]);
@@ -138,6 +144,42 @@ export default function SolutionsPage() {
       setMessage(t.answersSaved);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.error);
+    } finally { setBusy(false); }
+  }
+
+  async function generateProposals() {
+    if (!session || !requestId) return;
+    setBusy(true); setProposalMessage("");
+    try {
+      const response = await fetch("/api/solutions/proposals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ request_id: requestId })
+      });
+      const payload = await response.json() as { proposals?: Proposal[]; message?: string; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? t.error);
+      setProposals(payload.proposals ?? []);
+      setProposalMessage(payload.message ?? t.error);
+    } catch (error) {
+      setProposalMessage(error instanceof Error ? error.message : t.error);
+    } finally { setBusy(false); }
+  }
+
+  async function selectOption(proposalId: string) {
+    if (!session) return;
+    setBusy(true); setProposalMessage("");
+    try {
+      const response = await fetch("/api/solutions/select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ proposal_id: proposalId })
+      });
+      const payload = await response.json() as { message?: string; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? t.error);
+      setSelectedProposalId(proposalId);
+      setProposalMessage(payload.message ?? t.error);
+    } catch (error) {
+      setProposalMessage(error instanceof Error ? error.message : t.error);
     } finally { setBusy(false); }
   }
 
@@ -170,6 +212,22 @@ export default function SolutionsPage() {
         {questions.map((question) => <label key={question}>{question}<textarea rows={2} value={answers[question] ?? ""} onChange={(event) => setAnswers((current) => ({ ...current, [question]: event.target.value }))} /></label>)}
         <button className="primary-link" disabled={busy}>{busy ? t.saving : t.saveAnswers}</button>
       </form>
+    </section>}
+    {questions.length > 0 && <section className="detail-panel solution-panel">
+      <h2>{locale === "ar" ? "الخطوة التالية: البحث عن حلول موثّقة" : locale === "fr" ? "Étape suivante : rechercher des solutions vérifiées" : "Next: find verified solution options"}</h2>
+      <p>{locale === "ar" ? "بعد حفظ إجاباتك، يفحص المحرك مكتبة الحلول التي اجتازت الاختبار والأسعار الموثّقة. إذا لم يجد حلاً صالحاً، لن يخترع سعراً أو موعداً." : locale === "fr" ? "Après l'enregistrement, le moteur vérifie les solutions testées et les prix documentés. S'il ne trouve aucune option fiable, il n'invente ni prix ni délai." : "After saving your answers, the engine checks the tested solution library and verified prices. If no eligible option exists, it will not invent a price or delivery date."}</p>
+      <button className="primary-link" type="button" disabled={busy} onClick={generateProposals}>{busy ? t.saving : (locale === "ar" ? "اعرض الحلول المتاحة" : locale === "fr" ? "Afficher les solutions disponibles" : "Find available solutions")}</button>
+      {proposalMessage && <p role="status" className="admin-message">{proposalMessage}</p>}
+      {proposals.map((proposal) => <article className="solution-option" key={proposal.id}>
+        <div className="admin-row"><span className="kicker">{proposal.option_key.toUpperCase()}</span><strong>{proposal.estimated_days_min}–{proposal.estimated_days_max} {locale === "ar" ? "أيام" : locale === "fr" ? "jours" : "days"}</strong></div>
+        <h3>{proposal.title}</h3><p>{proposal.summary}</p>
+        <div className="data-row"><span>{locale === "ar" ? "تكلفة الإعداد" : locale === "fr" ? "Frais de mise en place" : "One-time setup"}</span><strong>{proposal.total_setup_amount} {proposal.currency}</strong></div>
+        <div className="data-row"><span>{locale === "ar" ? "التكلفة الشهرية المكافئة" : locale === "fr" ? "Équivalent mensuel récurrent" : "Monthly recurring equivalent"}</span><strong>{proposal.recurring_monthly_amount} {proposal.currency}</strong></div>
+        <h4>{locale === "ar" ? "تفاصيل التكلفة" : locale === "fr" ? "Détail des coûts" : "Cost breakdown"}</h4>
+        {proposal.lines.map((line) => <div className="data-row" key={line.id}><span>{line.title}<small>{line.provider_name} · {line.billing_interval}</small></span><strong>{line.amount ?? "—"} {line.currency}</strong></div>)}
+        <button className="primary-link" type="button" disabled={busy || Boolean(selectedProposalId)} onClick={() => selectOption(proposal.id)}>{selectedProposalId === proposal.id ? (locale === "ar" ? "تم اختيار هذا الحل" : locale === "fr" ? "Option sélectionnée" : "Selected") : (locale === "ar" ? "اختيار هذا الحل" : locale === "fr" ? "Choisir cette solution" : "Select this option")}</button>
+      </article>)}
+      {selectedProposalId && <p className="solution-preview-pending">{locale === "ar" ? "اختيارك محفوظ. لا يمكن الدفع قبل إنشاء معاينة عملية واجتياز اختبارات القبول." : locale === "fr" ? "Votre choix est enregistré. Aucun paiement n'est possible avant la création d'un aperçu fonctionnel et la réussite des tests d'acceptation." : "Your choice is saved. Payment remains disabled until a working preview is available and acceptance tests pass."}</p>}
     </section>}
     {session && <section className="detail-panel solution-panel">
       <h2>{t.saved}</h2>
