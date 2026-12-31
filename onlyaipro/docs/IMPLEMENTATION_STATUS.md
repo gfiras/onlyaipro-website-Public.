@@ -1,41 +1,34 @@
 # OnlyAiPro implementation status
 
-Last verified: 2026-12-30
+Last reviewed: 2026-12-31
 
-## Implemented
-- Dedicated Supabase project `onlyaipro` in Frankfurt; isolated from MarginOS.
-- Twenty public tables with RLS enabled, explicit public read-only privileges, and no anonymous catalog writes.
-- Eleven migrations applied: schema, public policies, search/privileges, integrity hardening, evidence/task taxonomy, foreign-key indexes, and reproducible initial catalog seed.
-- Twelve categories / 36 translations and 24 tasks / 72 translations in English, French and Arabic.
-- Thirteen published source-backed AI tool listings with 39 localized descriptions, official evidence links, category mappings and task mappings.
-- Forty-one verified pricing plan records (28 paid and 13 free/free-trial) across all 13 tools, backed by 16 official pricing sources. US list prices and annual billing equivalents are shown with regional/tax caveats; no ratings, language support, integrations or geographic availability are invented.
-- Standalone Next.js 15 / TypeScript app, English/French/Arabic landing page, RTL support, localized category and tool detail pages (EN/FR/AR), comparison, guides, About, Privacy, Terms, Editorial Policy, robots.txt and dynamic sitemap.
-- Discovery API uses a shared, tested task-fit helper, task synonyms, hard eligibility filters, transparent weighted scoring and 90-day evidence freshness.
-- Private admin workspace with Supabase Auth and trusted `app_metadata.role=admin` checks; service-role operations stay server-side. Admin submissions create drafts and a separate reviewed publish action checks complete EN/FR/AR content, dated official evidence and taxonomy links.
-- Five recommendation regression tests and Playwright browser smoke/accessibility tests for primary routes and homepage contrast.
-- CI generates and commits `package-lock.json`, then uses `npm ci`, ESLint, TypeScript, tests, blocking npm audit and production build.
+## Existing foundation
+- Dedicated Supabase project `onlyaipro` in Frankfurt, isolated from other projects.
+- Twenty public tables with RLS enabled and no anonymous catalog writes.
+- 12 categories and 24 tasks in English, French and Arabic.
+- 13 published tools with localized descriptions, official evidence, task/category mappings and 41 pricing records.
+- Next.js 15 / TypeScript application with discovery, comparison, localized content and private admin review.
+- Discovery API uses hard eligibility filters, transparent scoring and evidence freshness.
+- CI currently passes lint, typecheck, unit tests, dependency audit, Next.js build, Cloudflare bundle build, Wrangler dry-run and Playwright smoke/accessibility tests on PR #13.
 
-## Verified
-- Supabase project status is healthy.
-- Database contains 13 published tools; all have EN/FR/AR translations, official evidence, a category and at least one task mapping.
-- All 20 public tables have RLS enabled.
-- Anonymous role can read published tools/evidence; cannot insert/update tools or read/write private search sessions.
-- Zero remaining unindexed foreign keys in the public schema.
-- Supabase critical and warning issue checks are clean. Info-only notes are intentional: six private operational tables have RLS but no public policies/privileges; 22 indexes are currently unused on a new, low-volume catalog, including indexes retained for foreign-key integrity.
-- Dependency audit returned zero vulnerabilities after the PostCSS override.
-- GitHub Actions run 169 passed end-to-end: generated/committed lockfile, clean `npm ci`, ESLint, TypeScript, five recommendation tests, blocking npm audit (zero advisories), production build, Chromium install, Playwright route smoke tests, Arabic RTL test, and axe critical/serious accessibility checks.
+## Strategic change
+The previous architecture described OnlyAiPro as discovery-only and explicitly excluded customer project execution. That is superseded by the agreed solution-engineering model. The directory is now supporting knowledge infrastructure; the customer-facing product is an AI solution consultant and orchestrator.
 
-## Remaining launch gates
-- First administrator `gfiras.ai@gmail.com` is confirmed and has trusted `app_metadata.role=admin`.
-- `onlyaipro.com` is registered in Cloudflare Registrar (active; auto-renew enabled; expiry 2027-12-30).
-- Added the OpenNext Cloudflare adapter, Wrangler config, apex custom-domain binding, static asset cache headers and a main-branch-only production deployment workflow. These changes are pending CI validation; production is not deployed.
-- Add `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret in the chosen hosting environment; never put it in browser code or chat.
-- Complete browser end-to-end, accessibility and mobile QA.
-- Add the operator's legal name, contact details and jurisdiction-specific legal review to the policy pages.
-- Configure GitHub Actions variables/secrets for Cloudflare Workers deployment, then merge and run the production workflow after final QA.
-- Configure monitoring, backups, rate limits and retention scheduling before opening the service broadly.
-- Run a deployed production smoke test before public launch.
-- Expand the catalog through ongoing source-backed review; verify prices, supported languages, countries and integrations before displaying them.
+## In progress
+- PR #13: production deployment ordering fix. All CI steps passed. It remains open because merging triggers production deployment and requires explicit approval.
+- Branch `feat/solution-studio-foundation`: initial customer solution lifecycle schema and architecture/roadmap updates. The migration is in Git only and has not been applied to Supabase.
+- The customer-facing solution intake, proposal generation, provider-backed AI, preview/check-up, payments and workspace are not yet implemented or production-ready.
 
-## Isolation and release policy
-The isolated release branch is `onlyaipro-release-candidate`, based on `main`. The former draft PR targeting the MarginOS development branch was closed and superseded. Do not merge or deploy until the launch gates above are complete.
+## Important constraints
+- No paid AI API, subscriptions, payment activation, purchase, contract, production migration or external publishing without explicit approval.
+- Do not claim that the agent can execute an integration until its API, permissions, sandbox and tests have been verified.
+- Do not quote totals or timelines until scope, vendor prices, integration feasibility and service pricing have been verified.
+- Customer data must be tenant-isolated. Do not use real patient data in previews.
+
+## Next engineering steps
+1. Build the Solution Studio intake and clarification flow.
+2. Add secure customer authentication and tenant-isolated APIs.
+3. Build evidence-backed proposal options and itemized quote validation.
+4. Add sandbox preview/check-up and customer workspace.
+5. Add a provider adapter for the AI agent; live inference remains disabled until an approved provider/key is configured.
+6. Test RLS, tenant isolation, invalid tokens, quote integrity, RTL and browser journeys.
