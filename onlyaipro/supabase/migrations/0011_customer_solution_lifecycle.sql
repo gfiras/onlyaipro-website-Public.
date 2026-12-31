@@ -217,3 +217,21 @@ alter table public.solution_blueprint_tests enable row level security;
 revoke all on public.solution_blueprints, public.solution_blueprint_translations,
   public.solution_blueprint_components, public.solution_blueprint_tests
 from anon, authenticated;
+
+-- Internal OnlyAiPro service price book. Empty by default: the quote engine must
+-- withhold a final total until the operator has explicitly configured rates.
+create table public.solution_service_rates (
+  id uuid primary key default gen_random_uuid(),
+  service_code text not null unique,
+  service_name text not null,
+  amount numeric(12,2) not null check (amount >= 0),
+  currency char(3) not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
+  billing_interval text not null check (billing_interval in ('one_time','month','year')),
+  verified boolean not null default false,
+  active boolean not null default false,
+  effective_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (not active or (verified and effective_at is not null))
+);
+alter table public.solution_service_rates enable row level security;
+revoke all on public.solution_service_rates from anon, authenticated;
