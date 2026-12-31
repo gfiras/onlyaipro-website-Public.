@@ -1,0 +1,249 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { getQuoteReadiness, type BlueprintCandidate, type BlueprintCostLine, type SolutionTier } from "@/lib/solution-architect";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const asRows = <T,>(value: T | T[] | null | undefined): T[] =>
+  value ? (Array.isArray(value) ? value : [value]) : [];
+const fresh = (value: string | null | undefined) =>
+  Boolean(value && Number.isFinite(Date.parse(value)) && Date.now() - Date.parse(value) <= 90 * 86400000);
+
+function clients() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !publishableKey || !serviceRoleKey) return null;
+  return {
+    auth: createClient(url, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } }),
+    admin: createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  };
+}
+
+async function getUser(request: NextRequest) {
+  const pair = clients();
+  if (!pair) return { error: "Proposal service is not configured.", status: 503 as const };
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) return { error: "Sign in to request solution options.", status: 401 as const };
+  const { data, error } = await pair.auth.auth.getUser(token);
+  if (error || !data.user) return { error: "Your session is invalid.", status: 401 as const };
+  return { pair, user: data.user };
+}
+
+function pickVendorPlan(tool: Record<string, unknown>): BlueprintCostLine | null {
+  const plans = asRows(tool.pricing_plans as Record<string, unknown> | Record<string, unknown>[] | null);
+  const choices = plans.flatMap((plan) => {
+    if (plan.active !== true || plan.verification !== "verified") return [];
+    const source = asRows(plan.tool_sources as Record<string, unknown> | Record<string, unknown>[] | null)
+      .find((item) => item.reliability === "official" && typeof item.source_url === "string" && item.source_url.startsWith("https://") && fresh(item.checked_at as string | null));
+    if (!source) return [];
+    if (plan.pricing === "free") {
+      return [{
+        name: String(plan.plan_name ?? "Verified free plan"),
+        amount: 0,
+        currency: "USD",
+        interval: "month" as const,
+        verified: true,
+        sourceUrl: String(source.source_url)
+      }];
+    }
+    if (plan.pricing !== "paid" || typeof plan.amount !== "number" || typeof plan.currency !== "string" || plan.currency !== "USD") return [];
+    if (plan.billing_interval !== "month" && plan.billing_interval !== "year") return [];
+    return [{
+      name: String(plan.plan_name ?? "Verified paid plan"),
+      amount: plan.amount,
+      currency: plan.currency,
+      interval: plan.billing_interval,
+      verified: true,
+      sourceUrl: String(source.source_url)
+    }];
+  });
+  return choices.sort((a, b) => {
+    const monthlyA = a.amount / (a.interval === "year" ? 12 : 1);
+    const monthlyB = b.amount / (b.interval === "year" ? 12 : 1);
+    return monthlyA - monthlyB;
+  })[0] ?? null;
+}
+
+function matchesRequest(domain: string, slug: string, outcome: string, requestText: string) {
+  const haystack = `${domain} ${slug} ${outcome}`.toLocaleLowerCase();
+  const terms = requestText.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length >= 3);
+  return terms.some((term) => haystack.includes(term) || (term === "عيادة" && /clinic|medical|health/.test(haystack)) || (term === "clinique" && /clinic|medical/.test(haystack)));
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await getUser(request);
+  if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  if (!isRecord(body) || typeof body.request_id !== "string" || !/^[0-9a-f-]{36}$/i.test(body.request_id)) {
+    return NextResponse.json({ error: "A valid request_id is required." }, { status: 400 });
+  }
+
+  const { data: customerRequest, error: requestError } = await auth.pair.admin.from("customer_requests")
+    .select("id,user_id,request_title,request_description,business_type,locale,requirements")
+    .eq("id", body.request_id).eq("user_id", auth.user.id).maybeSingle();
+  if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+
+  const { data: blueprints, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
+    .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tools(id,slug,status,verification,pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active,tool_sources(source_url,reliability,checked_at)))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
+    .eq("status", "verified").eq("test_status", "passed")
+    .order("estimated_days_min", { ascending: true });
+  if (blueprintError) return NextResponse.json({ error: "Could not load the verified solution library." }, { status: 502 });
+
+  const { data: rates, error: ratesError } = await auth.pair.admin.from("solution_service_rates")
+    .select("service_code,service_name,amount,currency,billing_interval,verified,effective_at")
+    .eq("active", true).eq("verified", true).lte("effective_at", new Date().toISOString());
+  if (ratesError) return NextResponse.json({ error: "Could not load the current service price book." }, { status: 502 });
+
+  const requestText = [customerRequest.request_title, customerRequest.request_description, customerRequest.business_type ?? ""].join(" ");
+  const eligible: Array<{ tier: SolutionTier; blueprint: Record<string, unknown>; candidate: BlueprintCandidate; title: string; summary: string; components: Record<string, unknown>[] }> = [];
+
+  for (const raw of blueprints ?? []) {
+    const blueprint = raw as unknown as Record<string, unknown>;
+    const domain = String(blueprint.business_domain ?? "");
+    const slug = String(blueprint.slug ?? "");
+    const outcome = String(blueprint.outcome ?? "");
+    if (!matchesRequest(domain, slug, outcome, requestText)) continue;
+    if (!fresh(blueprint.last_tested_at as string | null)) continue;
+
+    const components = asRows(blueprint.solution_blueprint_components as Record<string, unknown>[] | null);
+    const tests = asRows(blueprint.solution_blueprint_tests as Record<string, unknown>[] | null);
+    if (!components.length || !tests.length || tests.some((test) => test.status !== "passed" || !fresh(test.tested_at as string | null) || typeof test.evidence_url !== "string" || !test.evidence_url.startsWith("https://"))) continue;
+
+    const componentTools = components.map((component) => {
+      const tool = asRows(component.tools as Record<string, unknown> | Record<string, unknown>[] | null)[0];
+      return { component, tool };
+    });
+    if (componentTools.some(({ component, tool }) =>
+      component.verification !== "verified" ||
+      typeof component.source_url !== "string" || !component.source_url.startsWith("https://") ||
+      typeof component.integration_method !== "string" || !component.integration_method ||
+      !tool || tool.status !== "published" || tool.verification !== "verified"
+    )) continue;
+
+    const vendorCosts = componentTools.map(({ component, tool }) => {
+      const selected = pickVendorPlan(tool as Record<string, unknown>);
+      if (!selected) return null;
+      return { ...selected, name: `${selected.name} — ${String(tool?.slug ?? component.component_role)}` };
+    });
+    if (vendorCosts.some((line) => line === null)) continue;
+
+    const setupRate = (rates ?? []).find((rate) => rate.service_code === "solution_setup" && rate.verified === true && rate.currency === "USD" && rate.billing_interval === "one_time");
+    if (!setupRate) continue;
+    const serviceFee: BlueprintCostLine = {
+      name: String(setupRate.service_name),
+      amount: Number(setupRate.amount),
+      currency: String(setupRate.currency),
+      interval: "one_time",
+      verified: true,
+      sourceUrl: null
+    };
+    const tier = blueprint.option_tier as SolutionTier;
+    if (!["starter", "balanced", "advanced"].includes(tier)) continue;
+    const candidate: BlueprintCandidate = {
+      id: String(blueprint.id),
+      slug,
+      tier,
+      title: outcome,
+      summary: outcome,
+      estimatedDaysMin: typeof blueprint.estimated_days_min === "number" ? blueprint.estimated_days_min : null,
+      estimatedDaysMax: typeof blueprint.estimated_days_max === "number" ? blueprint.estimated_days_max : null,
+      status: String(blueprint.status),
+      testStatus: String(blueprint.test_status),
+      lastTestedAt: blueprint.last_tested_at as string | null,
+      componentsVerified: true,
+      integrationsVerified: true,
+      costs: vendorCosts as BlueprintCostLine[],
+      serviceFee
+    };
+    const readiness = getQuoteReadiness(candidate);
+    if (!readiness.ready || !readiness.quote) continue;
+    const translations = asRows(blueprint.solution_blueprint_translations as Record<string, unknown>[] | null);
+    const translation = translations.find((item) => item.locale === customerRequest.locale) ?? translations.find((item) => item.locale === "en");
+    eligible.push({
+      tier,
+      blueprint,
+      candidate,
+      title: String(translation?.title ?? outcome),
+      summary: String(translation?.summary ?? outcome),
+      components
+    });
+  }
+
+  const tiers: SolutionTier[] = ["starter", "balanced", "advanced"];
+  const selected = tiers.flatMap((tier) => {
+    const options = eligible.filter((item) => item.tier === tier);
+    return options.slice(0, 1);
+  });
+  if (!selected.length) {
+    return NextResponse.json({
+      status: "needs_research",
+      proposals: [],
+      message: "No verified, recently tested solution blueprint with complete vendor pricing and an approved OnlyAiPro service rate matches this request yet. No price or delivery promise has been invented."
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  const proposals = [];
+  for (const option of selected) {
+    const quote = getQuoteReadiness(option.candidate).quote;
+    if (!quote) continue;
+    const toolIds = option.components.map((component) => {
+      const tool = asRows(component.tools as Record<string, unknown> | Record<string, unknown>[] | null)[0];
+      return String(tool?.id ?? "");
+    }).filter(Boolean);
+    const tier = option.tier;
+    const { data: proposal, error: proposalError } = await auth.pair.admin.from("solution_proposals")
+      .upsert({
+        request_id: customerRequest.id,
+        user_id: auth.user.id,
+        option_key: tier,
+        title: option.title,
+        summary: option.summary,
+        scope: option.components.map((component) => ({ role: component.component_role, integration_method: component.integration_method })),
+        tool_ids: toolIds,
+        estimated_days_min: option.candidate.estimatedDaysMin,
+        estimated_days_max: option.candidate.estimatedDaysMax,
+        currency: quote.currency,
+        total_setup_amount: quote.oneTimeTotal,
+        recurring_monthly_amount: quote.monthlyTotal,
+        cost_status: "verified",
+        assumptions: ["All prices are based on current verified source records.", "Vendor subscriptions are billed separately by the respective providers."],
+        exclusions: ["No vendor account is purchased or activated by this proposal.", "No production deployment occurs before explicit customer approval."],
+        status: "presented"
+      }, { onConflict: "request_id,option_key" })
+      .select("id,option_key,title,summary,estimated_days_min,estimated_days_max,currency,total_setup_amount,recurring_monthly_amount,cost_status,status")
+      .single();
+    if (proposalError || !proposal) continue;
+
+    await auth.pair.admin.from("proposal_line_items").delete().eq("proposal_id", proposal.id);
+    const lineItems = quote.lines.map((line, index) => ({
+      proposal_id: proposal.id,
+      tool_id: index < option.candidate.costs.length ? toolIds[index] : null,
+      line_type: index < option.candidate.costs.length ? "third_party_tool" : "setup",
+      title: line.name,
+      provider_name: index < option.candidate.costs.length ? "Third-party provider" : "OnlyAiPro",
+      amount: line.amount,
+      currency: line.currency,
+      billing_interval: line.interval,
+      verification: "verified",
+      source_url: line.sourceUrl
+    }));
+    const { data: savedLines, error: linesError } = await auth.pair.admin.from("proposal_line_items")
+      .insert(lineItems).select("id,line_type,title,provider_name,amount,currency,billing_interval,verification,source_url");
+    if (linesError) continue;
+    proposals.push({ ...proposal, lines: savedLines ?? [] });
+  }
+
+  if (proposals.length) {
+    await auth.pair.admin.from("customer_requests").update({ status: "proposed", updated_at: new Date().toISOString() })
+      .eq("id", customerRequest.id).eq("user_id", auth.user.id);
+  }
+  return NextResponse.json({
+    status: proposals.length ? "proposed" : "needs_research",
+    proposals,
+    message: proposals.length
+      ? "These options passed the current blueprint, test, integration, price-source and service-rate checks. Review the assumptions and limitations before choosing."
+      : "A verified quote could not be assembled. No price or delivery promise has been invented."
+  }, { headers: { "Cache-Control": "no-store" } });
+}
