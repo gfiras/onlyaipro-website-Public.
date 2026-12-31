@@ -17,6 +17,7 @@ create table public.customer_requests (
   request_title text not null check (char_length(request_title) between 3 and 160),
   request_description text not null check (char_length(request_description) between 10 and 6000),
   business_type text,
+  ai_processing_consent boolean not null default false,
   requirements jsonb not null default '{}'::jsonb,
   status text not null default 'intake'
     check (status in ('intake','clarifying','proposed','preview','selected','in_progress','delivered','archived')),
