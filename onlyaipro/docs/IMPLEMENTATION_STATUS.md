@@ -2,33 +2,36 @@
 
 Last reviewed: 2026-12-31
 
-## Existing foundation
+## Existing discovery foundation
 - Dedicated Supabase project `onlyaipro` in Frankfurt, isolated from other projects.
 - Twenty public tables with RLS enabled and no anonymous catalog writes.
 - 12 categories and 24 tasks in English, French and Arabic.
 - 13 published tools with localized descriptions, official evidence, task/category mappings and 41 pricing records.
 - Next.js 15 / TypeScript application with discovery, comparison, localized content and private admin review.
 - Discovery API uses hard eligibility filters, transparent scoring and evidence freshness.
-- CI currently passes lint, typecheck, unit tests, dependency audit, Next.js build, Cloudflare bundle build, Wrangler dry-run and Playwright smoke/accessibility tests on PR #13.
 
-## Strategic change
-The previous architecture described OnlyAiPro as discovery-only and explicitly excluded customer project execution. That is superseded by the agreed solution-engineering model. The directory is now supporting knowledge infrastructure; the customer-facing product is an AI solution consultant and orchestrator.
+## Strategic direction
+OnlyAiPro is a solution-engineering platform, not a high-volume directory or a prompt/template shop. Its agent should clarify a customer's goal, propose multiple verified solutions, itemize costs and timelines, enable a pre-payment check-up, then preserve delivered solutions for upgrades. The catalog is supporting knowledge infrastructure.
 
-## In progress
-- PR #13: production deployment ordering fix. All CI steps passed. It remains open because merging triggers production deployment and requires explicit approval.
-- Branch `feat/solution-studio-foundation`: initial customer solution lifecycle schema and architecture/roadmap updates. The migration is in Git only and has not been applied to Supabase.
-- The customer-facing solution intake, proposal generation, provider-backed AI, preview/check-up, payments and workspace are not yet implemented or production-ready.
+## Implemented in branch `feat/solution-studio-foundation` / PR #14
+- Updated architecture and roadmap to the solution-first customer journey.
+- Added multilingual EN/FR/AR customer Solution Studio.
+- Added authenticated customer intake API with ownership checks and server-side service-role writes.
+- Added domain-specific clarification questions, including clinic workflow scoping without requesting patient records.
+- Added private customer request records and an initial lifecycle schema for proposals, cost line items, previews, customer projects, verified solution blueprints, acceptance tests and internal service rates.
+- Added a quote-readiness engine that refuses to create purchase-ready quotes unless a blueprint, integrations, recent acceptance tests, vendor prices, service fee and delivery range are verified.
+- Added proposal-generation and selection API gates. A selected option creates a preview record; payment remains disabled until a real preview and acceptance tests exist.
+- Added unit and browser smoke coverage.
+- No live model provider is configured. The current intake uses deterministic clarification questions; it is not yet an autonomous generative AI consultant.
+- The database migration is in the PR branch only and has not been applied to Supabase. No production data has been changed.
 
-## Important constraints
-- No paid AI API, subscriptions, payment activation, purchase, contract, production migration or external publishing without explicit approval.
-- Do not claim that the agent can execute an integration until its API, permissions, sandbox and tests have been verified.
-- Do not quote totals or timelines until scope, vendor prices, integration feasibility and service pricing have been verified.
-- Customer data must be tenant-isolated. Do not use real patient data in previews.
+## Verification status
+- Earlier CI runs exposed a TypeScript interval inference issue in the proposal route; it was corrected.
+- Latest CI run is in progress. Lint, typecheck and unit tests passed on an earlier commit in this branch; the newest commit is being rechecked through the full pipeline.
+- Proposal options cannot currently be generated because the verified solution blueprint library and OnlyAiPro service price book are intentionally empty. The engine returns no quote rather than inventing costs or dates.
 
-## Next engineering steps
-1. Build the Solution Studio intake and clarification flow.
-2. Add secure customer authentication and tenant-isolated APIs.
-3. Build evidence-backed proposal options and itemized quote validation.
-4. Add sandbox preview/check-up and customer workspace.
-5. Add a provider adapter for the AI agent; live inference remains disabled until an approved provider/key is configured.
-6. Test RLS, tenant isolation, invalid tokens, quote integrity, RTL and browser journeys.
+## Release and spending boundaries
+- PR #13 fixes production deployment ordering. Its CI passed, but merging it triggers production deployment and requires explicit operator approval.
+- PR #14 is the solution-first product foundation and must pass full CI before review.
+- Do not apply migration 0011, enable a paid AI provider, purchase vendor services, activate payment, sign contracts, or deploy externally without explicit approval.
+- Do not use real patient data in prototypes or previews.
