@@ -172,6 +172,7 @@ create table public.tool_integrations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (tool_id, integration_name),
+  unique (id, tool_id),
   check (test_evidence_url is null or test_evidence_url ~ '^https://'),
   check (status <> 'verified' or (last_tested_at is not null and test_evidence_url is not null))
 );
@@ -212,7 +213,7 @@ create table public.solution_blueprint_components (
   id uuid primary key default gen_random_uuid(),
   blueprint_id uuid not null references public.solution_blueprints(id) on delete cascade,
   tool_id uuid not null references public.tools(id) on delete restrict,
-  integration_id uuid not null references public.tool_integrations(id) on delete restrict,
+  integration_id uuid not null,
   component_role text not null,
   required boolean not null default true,
   integration_method text,
@@ -222,6 +223,8 @@ create table public.solution_blueprint_components (
   source_url text,
   created_at timestamptz not null default now(),
   unique (blueprint_id, tool_id, component_role),
+  foreign key (integration_id, tool_id)
+    references public.tool_integrations(id, tool_id) on delete restrict,
   check (source_url is null or source_url ~ '^https://')
 );
 
