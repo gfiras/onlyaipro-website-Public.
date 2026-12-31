@@ -1,3 +1,28 @@
+-- Preserve the earlier catalog link table, which used this name before the
+-- Solution Studio integration registry was introduced. It is empty in the
+-- current hosted project; keep it intact for compatibility and avoid a drop.
+do $$
+begin
+  if to_regclass('public.tool_integrations') is not null
+     and exists (
+       select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'tool_integrations'
+         and column_name = 'integration_id'
+     )
+     and not exists (
+       select 1
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'tool_integrations'
+         and column_name = 'integration_name'
+     ) then
+    alter table public.tool_integrations rename to catalog_tool_integrations_legacy;
+  end if;
+end
+$$;
+
 -- OnlyAiPro customer solution lifecycle.
 -- The solution engine must be able to assemble AI products with ordinary SaaS,
 -- automation, communication, payment and infrastructure services.
