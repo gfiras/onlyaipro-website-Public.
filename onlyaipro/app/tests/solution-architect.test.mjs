@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getClarifyingQuestions, estimateBlueprintQuote, getQuoteReadiness } from "../lib/solution-architect.ts";
+import { getClarifyingQuestions, estimateBlueprintQuote, getQuoteReadiness, hasPotentialSensitiveData } from "../lib/solution-architect.ts";
 
 const completeBlueprint = {
   id: "blueprint-1",
@@ -89,4 +89,10 @@ test("internal OnlyAiPro service fees do not require third-party vendor source U
 test("future-dated blueprint verification cannot produce a quote", () => {
   const future = { ...completeBlueprint, lastTestedAt: new Date(Date.now() + 86400000).toISOString() };
   assert.equal(estimateBlueprintQuote(future), null);
+});
+
+test("obvious personal identifiers and API secrets are rejected from intake", () => {
+  assert.equal(hasPotentialSensitiveData("Contact the patient at patient@example.com"), true);
+  assert.equal(hasPotentialSensitiveData("api_key=sk-1234567890abcdefghijklmnop"), true);
+  assert.equal(hasPotentialSensitiveData("Build a clinic appointment workflow without patient data"), false);
 });
