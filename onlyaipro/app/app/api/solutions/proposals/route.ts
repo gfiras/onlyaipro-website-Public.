@@ -7,7 +7,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const asRows = <T,>(value: T | T[] | null | undefined): T[] =>
   value ? (Array.isArray(value) ? value : [value]) : [];
 const fresh = (value: string | null | undefined) =>
-  Boolean(value && Number.isFinite(Date.parse(value)) && Date.now() - Date.parse(value) <= 90 * 86400000);
+  Boolean(value && Number.isFinite(Date.parse(value)) && Date.now() >= Date.parse(value) && Date.now() - Date.parse(value) <= 90 * 86400000);
 
 function clients() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -47,11 +47,12 @@ function pickVendorPlan(tool: Record<string, unknown>): BlueprintCostLine | null
         sourceUrl: String(source.source_url)
       }];
     }
-    if (plan.pricing !== "paid" || typeof plan.amount !== "number" || typeof plan.currency !== "string" || plan.currency !== "USD") return [];
+    const amount = typeof plan.amount === "number" ? plan.amount : Number(plan.amount);
+    if (plan.pricing !== "paid" || !Number.isFinite(amount) || amount < 0 || typeof plan.currency !== "string" || plan.currency !== "USD") return [];
     if (plan.billing_interval !== "month" && plan.billing_interval !== "year") return [];
     return [{
       name: String(plan.plan_name ?? "Verified paid plan"),
-      amount: plan.amount,
+      amount,
       currency: plan.currency,
       interval: plan.billing_interval,
       verified: true,
@@ -96,7 +97,11 @@ export async function POST(request: NextRequest) {
     .eq("active", true).eq("verified", true).lte("effective_at", new Date().toISOString());
   if (ratesError) return NextResponse.json({ error: "Could not load the current service price book." }, { status: 502 });
 
-  const requestText = [customerRequest.request_title, customerRequest.request_description, customerRequest.business_type ?? ""].join(" ");
+  const answers = isRecord(customerRequest.requirements) ? customerRequest.requirements : {};
+  if (Object.values(answers).filter((value) => typeof value === "string" && value.trim().length > 0).length < 3) {
+    return NextResponse.json({ status: "clarifying", proposals: [], message: "Please answer at least three clarification questions before requesting solution options." }, { status: 409 });
+  }
+  const requestText = [customerRequest.request_title, customerRequest.request_description, customerRequest.business_type ?? "", JSON.stringify(answers)].join(" ");
   const eligible: Array<{ tier: SolutionTier; blueprint: Record<string, unknown>; candidate: BlueprintCandidate; title: string; summary: string; components: Record<string, unknown>[] }> = [];
 
   for (const raw of blueprints ?? []) {
