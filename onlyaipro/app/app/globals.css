@@ -32,3 +32,22 @@
   .rtl .topbar .primary-nav{direction:rtl;text-align:right}
 }
 @media(min-width:801px){.menu-toggle{display:none}}
+
+
+/* Solution Studio */
+.solution-cta{display:inline-flex;align-items:center;justify-content:center;background:#dff1cc;color:#29452d;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:800;white-space:nowrap}
+.solution-cta:hover{background:#cce8b3}
+.solution-heading{max-width:780px;margin:34px 0 24px}
+.solution-heading h1{font:800 clamp(38px,5vw,58px)/1.08 Manrope,sans-serif;letter-spacing:-2px;margin:18px 0}
+.solution-heading .lead{font-size:16px;line-height:1.75;color:var(--muted);max-width:700px}
+.solution-locale{display:flex;justify-content:flex-end;margin:12px 0}
+.solution-locale label{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.solution-locale select{border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;color:var(--ink)}
+.solution-panel{margin:18px 0}
+.solution-panel .admin-form{margin-top:12px}
+.solution-switch{border:0;background:transparent;color:var(--green-dark);font-weight:700;cursor:pointer;padding:8px}
+.solution-notice{margin-top:20px;border:1px solid #e3eadc;background:#f6f9f2;border-radius:12px;padding:18px;color:#40513c;font-size:12px;line-height:1.7}
+.solution-notice p{margin:8px 0 0;color:#64745e}
+.solution-page.rtl{text-align:right}
+.solution-page.rtl .solution-locale{justify-content:flex-start}
+@media(max-width:800px){.solution-cta{padding:9px 10px;font-size:11px}.solution-heading h1{font-size:40px}.solution-page{padding-top:28px}}
