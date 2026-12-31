@@ -73,6 +73,7 @@ create table public.solution_previews (
   expires_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  unique (proposal_id),
   foreign key (proposal_id, request_id, user_id)
     references public.solution_proposals(id, request_id, user_id) on delete cascade,
   check (preview_url is null or preview_url ~ '^https://')
