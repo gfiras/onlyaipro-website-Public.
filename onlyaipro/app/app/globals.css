@@ -59,3 +59,7 @@
 .solution-option .data-row small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
 .solution-option .data-row a{display:inline-block;font-size:10px;margin-top:4px}
 .solution-preview-pending{border-radius:9px;padding:12px;background:#fff8e8;color:#77531c;font-size:12px}
+
+.solution-consent{display:flex!important;grid-template-columns:18px 1fr;align-items:flex-start;gap:10px!important;font-size:12px!important;font-weight:500!important;line-height:1.6}
+.solution-consent input{width:16px!important;height:16px;margin-top:2px;accent-color:#5d8545}
+.solution-agent-mode{padding:10px 12px;border-radius:8px;background:#f3f7ef;color:#4d6741;font-size:11px!important;line-height:1.6}
