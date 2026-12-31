@@ -223,7 +223,8 @@ create table public.solution_blueprint_components (
   source_url text,
   created_at timestamptz not null default now(),
   unique (blueprint_id, tool_id, component_role),
-  foreign key (integration_id, tool_id)
+  constraint solution_blueprint_components_integration_tool_fkey
+    foreign key (integration_id, tool_id)
     references public.tool_integrations(id, tool_id) on delete restrict,
   check (source_url is null or source_url ~ '^https://')
 );
