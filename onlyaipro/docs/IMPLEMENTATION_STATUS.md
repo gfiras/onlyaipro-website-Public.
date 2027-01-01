@@ -104,3 +104,9 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Lint, TypeScript, npm audit, Next.js build, Cloudflare Worker bundle build, and Wrangler package validation passed.
 - Latest lifecycle safeguards: requirements can only be edited during intake/clarification; a presented proposal locks requirements. Paid vendor plan amounts must be explicit, finite and positive; missing/zero/invalid values cannot be quoted.
 - This CI validates code/build behavior, not the still-pending two-account database acceptance or a real provider/preview workflow.
+
+
+## Prepared foreign-key index remediation (2027-01-01)
+- Added branch-only migration `0013_customer_solution_fk_indexes.sql` with eight indexes corresponding to the current Supabase advisor findings.
+- A read-only check confirmed none of the eight proposed index names already exists in the hosted database.
+- Migration 0013 has NOT been applied. It still requires validation in an isolated non-production database and separate explicit approval before any live DDL.
