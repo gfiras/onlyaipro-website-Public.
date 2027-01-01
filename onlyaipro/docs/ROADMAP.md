@@ -36,3 +36,9 @@ OnlyAiPro sells ready-to-use solutions assembled from third-party tools—not a 
 - Remaining acceptance work: two-account isolation tests in a non-production environment, end-to-end browser-write/logout tests, one fully verified provider/integration/blueprint path, an approved service-rate entry, and a working synthetic-data preview runner.
 - Supabase development-branch creation has a quoted recurring cost of USD 0.01344 per hour and is not authorized yet. Do not create it or any other billable resource without separate cost approval.
 - Auth leaked-password protection remains a warning to review; no setting change has been made.
+
+
+## Latest validation update (2027-01-01)
+- CI #308 passed: 20 unit tests passed, 0 failed, 6 environment-dependent tests skipped; 8 Playwright E2E tests passed. Lint, typecheck, audit, Next.js build, Worker bundle and Wrangler validation passed.
+- Request requirements are locked once proposals are presented; editing is limited to intake and clarification states.
+- Paid vendor prices must be explicit, finite and greater than zero before they can be included in a quote.
