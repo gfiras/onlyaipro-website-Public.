@@ -143,13 +143,13 @@ export async function PATCH(request: NextRequest) {
     .select("id,requirements,status").eq("id", requestId).eq("user_id", auth.user.id).maybeSingle();
   if (lookupError || !existing) return NextResponse.json({ error: "Request not found." }, { status: 404 });
   if (!canEditRequestRequirements(existing.status)) {
-    return NextResponse.json({ error: "This request can no longer be changed after preview, selection, execution, delivery, or archiving." }, { status: 409 });
+    return NextResponse.json({ error: "This request can no longer be changed after proposals are presented, preview, selection, execution, delivery, or archiving." }, { status: 409 });
   }
 
   const { data: updated, error } = await auth.pair.admin.from("customer_requests")
     .update({ requirements: answers, status: "clarifying", updated_at: new Date().toISOString() })
     .eq("id", requestId).eq("user_id", auth.user.id)
-    .in("status", ["intake", "clarifying", "proposed"])
+    .in("status", ["intake", "clarifying"])
     .select("id").maybeSingle();
   if (error) return NextResponse.json({ error: "Could not save your answers." }, { status: 500 });
   if (!updated) return NextResponse.json({ error: "This request changed state and can no longer be edited." }, { status: 409 });
