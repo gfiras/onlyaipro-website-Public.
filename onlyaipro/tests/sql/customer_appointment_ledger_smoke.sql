@@ -32,7 +32,7 @@ insert into auth.users (id) values
 
 set local role service_role;
 
-do $$
+do $ledger_smoke$
 declare
   v_first jsonb;
   v_replay jsonb;
@@ -176,7 +176,7 @@ begin
   end;
   if not v_rejected then raise exception 'Past appointment request was accepted'; end if;
 end
-$;
+$ledger_smoke$;
 
 reset role;
 set local role authenticated;
