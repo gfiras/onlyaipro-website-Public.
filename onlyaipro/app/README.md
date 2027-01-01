@@ -52,4 +52,4 @@ Never place Supabase service-role keys in `NEXT_PUBLIC_*` variables or browser c
 - The live dedicated Supabase project has the Solution Studio schema, owner-scoped RLS and Migration 0012 composite proposal/request ownership constraints applied.
 - Quote generation intentionally remains blocked until verified provider integrations, solution blueprints, current vendor prices and an approved OnlyAiPro service rate exist.
 - Two-account tenant-isolation tests require disposable accounts, synthetic fixture IDs and a non-production app/database. Never run the harness against production.
-- CI run #290 passed on the current PR #14 head. PR #14 is still open and unmerged; no production deployment has been performed.
+- CI run #299 passed on the current code head: 17 unit tests passed, 6 environment-dependent tests skipped and 8 Playwright E2E tests passed. PR #14 is still open and unmerged; no production deployment has been performed.
