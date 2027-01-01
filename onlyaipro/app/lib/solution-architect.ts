@@ -35,7 +35,7 @@ export type BlueprintCandidate = {
 };
 
 export function canEditRequestRequirements(status: string): boolean {
-  return ["intake", "clarifying", "proposed"].includes(status);
+  return ["intake", "clarifying"].includes(status);
 }
 
 export function canGenerateProposals(status: string): boolean {
