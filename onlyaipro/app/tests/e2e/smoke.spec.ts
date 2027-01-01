@@ -68,8 +68,8 @@ test("Solution Studio keeps Arabic and French page language and direction explic
   await expect(main.getByRole("heading", { level: 1 })).toContainText("Commencez par le résultat");
 });
 
-test("external AI processing requires an explicit opt-in", async ({ page }) => {
+test("AI processing consent is not requested before customer authentication", async ({ page }) => {
   await page.goto("/solutions");
-  await expect(page.getByRole("checkbox")).not.toBeChecked();
-  await expect(page.getByText(/If no provider is configured/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Sign in or create an account/i })).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
 });
