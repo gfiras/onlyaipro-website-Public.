@@ -1,3 +1,5 @@
+begin;
+
 -- Smoke checks for preview/handoff guardrails on disposable PostgreSQL.
 do $$
 declare
