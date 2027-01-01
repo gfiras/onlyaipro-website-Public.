@@ -50,9 +50,9 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Added a read-only two-account integration harness covering RLS visibility, proposal line-item isolation, cross-tenant proposal-generation/selection HTTP 404 responses, and portfolio response isolation. It remains unexecuted until disposable test accounts, synthetic fixture IDs and a non-production app URL are supplied.
 
 ## Verification status
-- Latest CI run `53141088415` (run #290) on head `36269457bdec3bc65e4bfb7a5881a0f23ce9b77d` completed successfully. All steps in the build job passed.
+- Latest CI run `53142108643` (run #299) on code head `a7fd5cae8615663c15e6ab92e34cd330ed9995cd` completed successfully. All steps in the build job passed.
 - Passed: npm ci, lint, typecheck, unit tests, dependency advisories, npm audit, Next.js build, Cloudflare Workers bundle, Wrangler package validation, Playwright Chromium setup and browser E2E.
-- Unit tests reported 17 passed, 0 failed and 6 skipped. The skips include environment-dependent integration checks; they must not be represented as passed tenant-isolation tests.
+- Unit tests reported 17 passed, 0 failed and 6 skipped. The skips include environment-dependent integration checks; they must not be represented as passed tenant-isolation tests. Playwright E2E reported 8 passed, including Arabic/French Solution Studio direction and the unauthenticated consent boundary.
 - Playwright reported 6 passed.
 - PR #14 remains open, not merged, and mergeable at the last check. It contains 103 commits and 24 changed files.
 - Proposal options cannot currently be generated because the verified solution blueprint library and OnlyAiPro service price book are intentionally empty. The engine returns `needs_research` rather than inventing costs or dates.
@@ -76,7 +76,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Migration `proposal_request_owner_integrity` was applied after explicit approval. The migration ledger now includes version `20270101125104`.
 - Post-apply verification confirms the validated unique constraint `customer_requests_id_user_id_key` on `(id, user_id)` and validated composite FK `solution_proposals_request_owner_fkey` on `(request_id, user_id)` referencing the matching customer request owner.
 - The migration preflight found no null or duplicate request keys, orphan proposals, or proposal/request owner mismatches.
-- The later CI run #290 on commit `36269457bdec3bc65e4bfb7a5881a0f23ce9b77d` also completed successfully; it is the current green check for this branch.
+- CI run #299 is the latest green check for the code changes; subsequent commits only updated documentation.
 - The AI provider request now rejects HTTP redirects to avoid forwarding configured credentials to a redirected destination; a unit test asserts this behavior.
 - The Supabase security advisor still reports leaked-password protection disabled. This auth setting has not been changed.
 
@@ -94,3 +94,5 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Security, performance and health advisor checks completed. The only security warning is leaked-password protection disabled.
 - The advisor reports 12 RLS-enabled tables without policies. Read-only privilege inspection confirms the affected internal, audit and unused session/history tables have no `anon` or `authenticated` table privileges; their no-policy RLS posture is intentional deny-by-default, not public access.
 - The performance advisor reports eight foreign keys without covering indexes, including the new proposal/request composite FK. No production index DDL was applied. Prepare and validate an index-only migration in a non-production database before any separately approved live application.
+
+- Proposal generation now rejects repricing after a request has been selected or completed. Selection claims the proposal with a conditional status update before creating a preview, then conditionally transitions the owning request to selected; competing/stale selections are rejected and the pending preview is rolled back.
