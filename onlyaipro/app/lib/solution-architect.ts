@@ -174,6 +174,8 @@ export function hasPotentialSensitiveData(value: string): boolean {
   const patterns = [
     /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
     /\b(?:sk-[A-Za-z0-9_-]{16,}|api[_ -]?key\s*[:=]\s*[^\s,;]{8,})/i,
+    /\b(?:password|passwd|secret|access[_ -]?token|refresh[_ -]?token)\s*[:=]\s*[^\s,;]{8,}/i,
+    /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{16,})\b/i,
     /\b(?:credit card|card number|iban|passport|national id|patient id)\s*[:#=]?\s*[A-Z0-9 -]{7,}/i,
     /\b(?:patient|client)\s+(?:name|record)\s*[:=]\s*[A-Z][A-Za-z -]{2,}/i,
     /(?:\+|00)\d[\d\s().-]{7,}\d/,
