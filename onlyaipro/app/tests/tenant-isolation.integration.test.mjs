@@ -206,6 +206,16 @@ integrationTest("appointment requests: authenticated owner can create, replay, r
   ]);
   const tokenA = sessionA.session.access_token;
   const tokenB = sessionB.session.access_token;
+
+  const anonymousList = await fetch(new URL("/api/appointments", env.appUrl));
+  assert.equal(anonymousList.status, 401, "Unauthenticated users must not list appointment requests");
+  const anonymousCreate = await fetch(new URL("/api/appointments", env.appUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ booking_consent: true })
+  });
+  assert.equal(anonymousCreate.status, 401, "Unauthenticated users must not create appointment requests");
+
   const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   start.setUTCMinutes(0, 0, 0);
   const end = new Date(start.getTime() + 30 * 60 * 1000);
@@ -220,6 +230,13 @@ integrationTest("appointment requests: authenticated owner can create, replay, r
     idempotency_key: `tenant-e2e-${Date.now()}`,
     booking_consent: true
   };
+
+  const missingConsentResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...appointmentInput, booking_consent: false })
+  });
+  assert.equal(missingConsentResponse.status, 400, "Appointment creation must require explicit consent");
 
   const createdResponse = await fetch(new URL("/api/appointments", env.appUrl), {
     method: "POST",
@@ -275,6 +292,16 @@ integrationTest("appointment requests: authenticated owner can create, replay, r
   });
   assert.equal(crossOwnerCancel.status, 404, "Account B must not cancel Account A appointment requests");
 
+  const crossOwnerReschedule = await fetch(new URL(`/api/appointments/${appointmentId}`, env.appUrl), {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${tokenB}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      starts_at: new Date(start.getTime() + 3 * 60 * 60 * 1000).toISOString(),
+      ends_at: new Date(end.getTime() + 3 * 60 * 60 * 1000).toISOString()
+    })
+  });
+  assert.equal(crossOwnerReschedule.status, 404, "Account B must not reschedule Account A appointment requests");
+
   const rescheduledStart = new Date(start.getTime() + 2 * 60 * 60 * 1000);
   const rescheduledEnd = new Date(end.getTime() + 2 * 60 * 60 * 1000);
   const rescheduleResponse = await fetch(new URL(`/api/appointments/${appointmentId}`, env.appUrl), {
@@ -291,6 +318,14 @@ integrationTest("appointment requests: authenticated owner can create, replay, r
   assert.equal(cancelResponse.status, 200, "Account A should cancel its own request");
   const cancelPayload = await cancelResponse.json();
   assert.equal(cancelPayload.appointment.status, "cancelled");
+
+  const repeatedCancelResponse = await fetch(new URL(`/api/appointments/${appointmentId}`, env.appUrl), {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.equal(repeatedCancelResponse.status, 200, "Repeated cancellation should be idempotent");
+  const repeatedCancelPayload = await repeatedCancelResponse.json();
+  assert.equal(repeatedCancelPayload.already_cancelled, true);
 
   const finalListResponse = await fetch(new URL("/api/appointments", env.appUrl), {
     headers: { Authorization: `Bearer ${tokenA}` }
