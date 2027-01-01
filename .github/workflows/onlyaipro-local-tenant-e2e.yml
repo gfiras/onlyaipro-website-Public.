@@ -79,37 +79,33 @@ jobs:
           NODE
 
       - name: Create two disposable local Auth users
-        env:
-          SUPABASE_TEST_URL: ${{ env.SUPABASE_TEST_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_TEST_USER_A_EMAIL: ${{ env.SUPABASE_TEST_USER_A_EMAIL }}
-          SUPABASE_TEST_USER_A_PASSWORD: ${{ env.SUPABASE_TEST_USER_A_PASSWORD }}
-          SUPABASE_TEST_USER_B_EMAIL: ${{ env.SUPABASE_TEST_USER_B_EMAIL }}
-          SUPABASE_TEST_USER_B_PASSWORD: ${{ env.SUPABASE_TEST_USER_B_PASSWORD }}
         run: |
           node - <<'NODE'
-          const fs = await import("node:fs");
-          const base = process.env.SUPABASE_TEST_URL;
-          const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-          async function create(email, password) {
-            const response = await fetch(new URL("/auth/v1/admin/users", base), {
-              method: "POST",
-              headers: {
-                apikey: key,
-                Authorization: `Bearer ${key}`,
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({ email, password, email_confirm: true })
-            });
-            const payload = await response.json();
-            if (!response.ok || !payload.id) {
-              throw new Error(`Could not create disposable Auth user: ${response.status} ${JSON.stringify(payload)}`);
+          const fs = require("node:fs");
+          async function main() {
+            const base = process.env.SUPABASE_TEST_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            async function create(email, password) {
+              const response = await fetch(new URL("/auth/v1/admin/users", base), {
+                method: "POST",
+                headers: {
+                  apikey: key,
+                  Authorization: `Bearer ${key}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email, password, email_confirm: true })
+              });
+              const payload = await response.json();
+              if (!response.ok || !payload.id) {
+                throw new Error(`Could not create disposable Auth user: ${response.status} ${JSON.stringify(payload)}`);
+              }
+              return payload.id;
             }
-            return payload.id;
+            const idA = await create(process.env.SUPABASE_TEST_USER_A_EMAIL, process.env.SUPABASE_TEST_USER_A_PASSWORD);
+            const idB = await create(process.env.SUPABASE_TEST_USER_B_EMAIL, process.env.SUPABASE_TEST_USER_B_PASSWORD);
+            fs.appendFileSync(process.env.GITHUB_ENV, `SUPABASE_TEST_USER_A_ID=${idA}\nSUPABASE_TEST_USER_B_ID=${idB}\n`);
           }
-          const idA = await create(process.env.SUPABASE_TEST_USER_A_EMAIL, process.env.SUPABASE_TEST_USER_A_PASSWORD);
-          const idB = await create(process.env.SUPABASE_TEST_USER_B_EMAIL, process.env.SUPABASE_TEST_USER_B_PASSWORD);
-          fs.appendFileSync(process.env.GITHUB_ENV, `SUPABASE_TEST_USER_A_ID=${idA}\nSUPABASE_TEST_USER_B_ID=${idB}\n`);
+          main().catch((error) => { console.error(error); process.exit(1); });
           NODE
 
       - name: Install PostgreSQL client and seed synthetic lifecycle fixtures
