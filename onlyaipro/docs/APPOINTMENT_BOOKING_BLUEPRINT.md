@@ -90,6 +90,12 @@ A proposed additive migration, `0021_customer_appointment_request_ledger.sql`, a
 
 The migration and SQL smoke test are on the feature branch only. They have not been applied to hosted Supabase. The smoke suite checks replay, payload mismatch, overlap rejection, independent customer calendars, reschedule conflicts, cross-owner cancellation, idempotent cancellation, released slots, timezone rejection, and RLS visibility.
 
+## 9. Customer workspace UI (feature branch)
+
+A multilingual customer page at `/appointments` provides sign-in/sign-up, creation of appointment requests, an owner-scoped list, rescheduling, and cancellation. The home navigation links to the workspace. The page uses the browser's detected IANA timezone for datetime entry and displays stored times in that timezone. It records explicit consent and clearly labels new records as requests, not confirmed bookings.
+
+This is a request-ledger interface only. It does not yet offer provider availability lookup, calendar OAuth, outbound email/SMS/WhatsApp, staff scheduling, payment collection, or customer-facing confirmations. The workspace and its API depend on migration 0021 and must not be enabled in production until that migration and the complete deployment plan receive separate approval.
+
 ## 9. Delivery phases
 
 1. **Catalog preparation:** add provider candidates as unverified/draft records only after the underlying catalog tool records and official metadata have been reviewed.
@@ -98,7 +104,7 @@ The migration and SQL smoke test are on the feature branch only. They have not b
 4. **Customer pilot:** require explicit customer OAuth consent, written scope, confirmed pricing, retention policy, and operational support plan.
 5. **Production readiness:** security review, monitoring, incident handling, backups, and a separately approved deployment.
 
-## 10. Current blockers and explicit non-claims
+## 11. Current blockers and explicit non-claims
 
 - The production `tool_integrations` registry currently contains **zero** records.
 - The current catalog contains 13 published/verified AI-tool records, but no dedicated calendar/booking provider record was confirmed in the read-only catalog review.
