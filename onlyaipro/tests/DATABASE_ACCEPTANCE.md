@@ -42,13 +42,14 @@
 - [ ] Proposal, preview and project composite foreign keys preserve request/proposal/user ownership.
 - [ ] The old catalog integration-link table is preserved as `catalog_tool_integrations_legacy`; confirm its row count before/after any future rename.
 
-## Proposal ownership hardening (Migration 0012 — pending approval)
-- [ ] Confirm `customer_requests(id,user_id)` has no duplicate pairs before adding the unique constraint.
-- [ ] Confirm every existing proposal's `(request_id,user_id)` matches its parent request.
-- [ ] Apply only after explicit approval for the live Supabase project.
-- [ ] Confirm the old single-column proposal/request FK is replaced by `solution_proposals_request_owner_fkey`.
-- [ ] Attempt to insert a proposal using User B's `user_id` against User A's request; expect a foreign-key violation.
-- [ ] Insert a proposal with the matching owner; expect success, then roll back the fixture transaction.
+## Proposal ownership hardening (Migration 0012 — applied 2027-01-01)
+- [x] Preflight confirmed no duplicate `(id,user_id)` request pairs.
+- [x] Preflight confirmed no orphan proposals or proposal/request owner mismatches.
+- [x] Applied after explicit user approval to the dedicated OnlyAiPro Supabase project.
+- [x] Confirmed the old single-column proposal/request FK was replaced by `solution_proposals_request_owner_fkey`.
+- [x] Confirmed `customer_requests_id_user_id_key` and `solution_proposals_request_owner_fkey` exist and are validated.
+- [ ] Attempt a deliberately mismatched-owner insert in a non-production fixture or rolled-back transaction; expect a foreign-key violation.
+- [ ] Insert a matching-owner proposal in the same isolated fixture and roll back. Do not create test rows in production.
 
 ## Two-account tenant-isolation acceptance
 Use two disposable test accounts (A and B) and never real customer records:
@@ -79,4 +80,10 @@ Run it from `onlyaipro/app` with these environment variables set in the shell (n
 - `SUPABASE_TEST_PREVIEW_A_ID`
 - `SUPABASE_TEST_PROJECT_A_ID`
 
-Then run `npm test`. The integration cases are skipped when any required variable is absent, so ordinary CI does not connect to a live database. The test is read-only and does not create or delete fixtures. Use only a dedicated non-production project and synthetic records. The harness also checks that Account B receives HTTP 404 when requesting options for Account A's request or selecting Account A's proposal, and that Account B's portfolio response contains neither Account A ID. These API checks require `SUPABASE_TEST_APP_URL` to point to a non-production app connected to the same dedicated test project. Passing this test is one part of acceptance; browser-write denial, account cleanup, and the pending Migration 0012 integrity checks remain separate.
+Then run `npm test`. The integration cases are skipped when any required variable is absent, so ordinary CI does not connect to a live database. The test is read-only and does not create or delete fixtures. Use only a dedicated non-production project and synthetic records. The harness also checks that Account B receives HTTP 404 when requesting options for Account A's request or selecting Account A's proposal, and that Account B's portfolio response contains neither Account A ID. These API checks require `SUPABASE_TEST_APP_URL` to point to a non-production app connected to the same dedicated test project. Passing this test is one part of acceptance; browser-write denial, account cleanup, and the negative/positive Migration 0012 constraint tests remain separate. Migration 0012 itself is already applied and structurally verified.
+
+
+## Current execution status (2027-01-01)
+- CI run #290 passed on the current PR #14 head.
+- The Supabase project has no development branches. A branch quote was USD 0.01344 per hour; no branch has been created.
+- Do not run this harness against production. It remains skipped until a non-production project/app, disposable accounts and synthetic fixture IDs are available.
