@@ -94,13 +94,6 @@ export class InMemoryAppointmentAdapter {
 
   async createBooking(input: CreateBookingInput): Promise<AppointmentBooking> {
     const { start, end } = normalizedSlot(input);
-    const now = this.clock().getTime();
-    if (!Number.isFinite(now)) {
-      throw new BookingValidationError("The adapter clock must return a valid date.");
-    }
-    if (start <= now) {
-      throw new BookingValidationError("A booking must start in the future.");
-    }
     if (!/^[A-Za-z0-9._:-]{8,128}$/.test(input.idempotencyKey)) {
       throw new BookingValidationError("A valid idempotency key is required.");
     }
@@ -120,6 +113,14 @@ export class InMemoryAppointmentAdapter {
         throw new BookingConflictError("Idempotency key was already used for a different booking.");
       }
       return { ...existing };
+    }
+
+    const now = this.clock().getTime();
+    if (!Number.isFinite(now)) {
+      throw new BookingValidationError("The adapter clock must return a valid date.");
+    }
+    if (start <= now) {
+      throw new BookingValidationError("A booking must start in the future.");
     }
 
     const overlap = [...this.bookings.values()].some((booking) => {
