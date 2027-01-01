@@ -59,7 +59,7 @@ end
 $$;
 
 -- Malformed JSON scalar input must fail as a controlled validation error.
-do $
+do $block$
 declare
   v_failed boolean := false;
 begin
