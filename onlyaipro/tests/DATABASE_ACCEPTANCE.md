@@ -84,6 +84,6 @@ Then run `npm test`. The integration cases are skipped when any required variabl
 
 
 ## Current execution status (2027-01-01)
-- CI run #290 passed on the current PR #14 head.
+- CI run #299 passed on the current code head: 17 unit tests passed, 6 environment-dependent tests skipped, and 8 Playwright E2E tests passed.
 - The Supabase project has no development branches. A branch quote was USD 0.01344 per hour; no branch has been created.
 - Do not run this harness against production. It remains skipped until a non-production project/app, disposable accounts and synthetic fixture IDs are available.
