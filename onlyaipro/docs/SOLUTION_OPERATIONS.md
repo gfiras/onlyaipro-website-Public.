@@ -65,7 +65,7 @@ If any condition is missing, return a research-needed response. Never fabricate 
 - Do not mark tenant isolation accepted until the two-account test and the separate browser-write checks have evidence.
 
 ## Release sequence
-1. Keep PR #14 unmerged while review and acceptance evidence are collected. Its latest CI run #290 passed on the current PR head.
+1. Keep PR #14 unmerged while review and acceptance evidence are collected. Its latest code CI run #299 passed, including 17 unit tests and 8 browser E2E tests; 6 environment-dependent unit tests were skipped.
 2. Migrations 0011 and 0012 are already applied to the dedicated Supabase project. Do not reapply them.
 3. Migration 0012's unique constraint and composite owner foreign key are present and validated. Its preflight found no orphan proposals or owner mismatches. The negative mismatched-owner insert test remains unexecuted; run it only in a non-production database or a rolled-back transaction with explicit test controls.
 4. Complete the two-account acceptance in a separate non-production environment.
