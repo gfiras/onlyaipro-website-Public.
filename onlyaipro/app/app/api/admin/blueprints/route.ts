@@ -44,7 +44,8 @@ export async function GET(request: NextRequest) {
   const { data, error } = await auth.pair.admin.from("solution_blueprints")
     .select(`
       id,slug,business_domain,option_tier,outcome,status,test_status,
-      estimated_days_min,estimated_days_max,constraints,last_tested_at,created_at,updated_at,
+      estimated_days_min,estimated_days_max,constraints,last_tested_at,
+      verified_by,verified_at,verification_notes,verification_evidence_url,created_at,updated_at,
       solution_blueprint_translations(locale,title,summary),
       solution_blueprint_components(id,tool_id,integration_id,component_role,required,verification,source_url,setup_notes,verification_evidence_url,verified_by,verified_at,verification_notes),
       solution_blueprint_tests(id,test_name,expected_result,actual_result,status,evidence_url,tested_at,tested_by,verification_notes)
