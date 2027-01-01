@@ -36,7 +36,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 ## Latest security hardening
 - Extended intake privacy screening to scan the title, description and business type together, not only the description.
 - Added screening of clarification answer keys and values before saving them, closing a gap where sensitive content could be entered after the initial request.
-- Added detection patterns for international phone numbers and labeled phone fields in English and Arabic.
+- Added detection patterns for international phone numbers and labeled phone fields in English and Arabic. Added screening for common password/secret fields and GitHub/chat-provider token formats.
 - Added a read-only two-account integration harness covering RLS visibility, proposal line-item isolation, cross-tenant proposal-generation/selection HTTP 404 responses, and portfolio response isolation. It remains unexecuted until disposable test accounts, synthetic fixture IDs and a non-production app URL are supplied.
 
 ## Verification status
