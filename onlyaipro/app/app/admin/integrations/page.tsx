@@ -19,6 +19,10 @@ type Integration = {
   auth_method: string;
   status: string;
   docs_url: string;
+  test_evidence_url: string | null;
+  verified_by: string | null;
+  verified_at: string | null;
+  verification_notes: string | null;
   supports_actions: string[];
   tools: { slug: string; tool_translations: { locale: string; name: string }[] } | null;
 };
