@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { InMemorySandboxLifecycleProvider } from "../lib/sandbox-runtime/in-memory-provider.ts";
+import { SandboxLifecycleError } from "../lib/sandbox-runtime/lifecycle.ts";
+
+const request = (ownerId = "customer-a", idempotencyKey = "request-0001", ttlSeconds = 120) => ({
+  ownerId,
+  idempotencyKey,
+  ttlSeconds
+});
+
+test("creates a bounded job and returns the same job for an idempotent replay", async () => {
+  const now = new Date("2027-01-02T10:00:00.000Z");
+  const provider = new InMemorySandboxLifecycleProvider(() => now);
+  const first = await provider.create(request());
+  const replay = await provider.create(request());
+  assert.equal(first.id, replay.id);
+  assert.equal(first.state, "running");
+  assert.equal(Date.parse(first.expiresAt) - Date.parse(first.createdAt), 120_000);
+});
+
+test("rejects idempotency-key reuse with different parameters", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  await provider.create(request());
+  await assert.rejects(
+    provider.create(request("customer-a", "request-0001", 180)),
+    (error) => error instanceof SandboxLifecycleError && error.code === "IDEMPOTENCY_CONFLICT"
+  );
+});
+
+test("does not disclose or mutate another customer's job", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const job = await provider.create(request("customer-a"));
+  assert.equal(await provider.get("customer-b", job.id), null);
+  await assert.rejects(
+    provider.stop("customer-b", job.id),
+    (error) => error instanceof SandboxLifecycleError && error.code === "NOT_FOUND"
+  );
+  assert.equal((await provider.get("customer-a", job.id)).state, "running");
+});
+
+test("stop and delete are idempotent and terminal states cannot be restarted", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const job = await provider.create(request());
+  const stopped = await provider.stop("customer-a", job.id);
+  assert.equal(stopped.state, "stopped");
+  assert.equal((await provider.stop("customer-a", job.id)).state, "stopped");
+  assert.equal((await provider.delete("customer-a", job.id)).state, "deleted");
+  assert.equal((await provider.delete("customer-a", job.id)).state, "deleted");
+});
+
+test("expires due jobs and leaves unexpired jobs untouched", async () => {
+  let now = new Date("2027-01-02T10:00:00.000Z");
+  const provider = new InMemorySandboxLifecycleProvider(() => now);
+  const due = await provider.create(request("customer-a", "request-due", 60));
+  const later = await provider.create(request("customer-b", "request-later", 120));
+  now = new Date("2027-01-02T10:01:01.000Z");
+  assert.equal(await provider.expireDue(), 1);
+  assert.equal((await provider.get("customer-a", due.id)).state, "expired");
+  assert.equal((await provider.get("customer-b", later.id)).state, "running");
+});
+
+test("rejects invalid TTL and malformed idempotency keys", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  await assert.rejects(provider.create(request("customer-a", "short", 120)));
+  await assert.rejects(provider.create(request("customer-a", "request-0002", 59)));
+  await assert.rejects(provider.create(request("customer-a", "request-0003", 3601)));
+});
