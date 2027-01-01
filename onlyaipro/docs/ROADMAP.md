@@ -24,7 +24,15 @@ OnlyAiPro sells ready-to-use solutions assembled from third-party tools—not a 
 10. **Global expansion:** catalog breadth, regional availability, currencies, languages and partnerships.
 
 ## Current release gates
-- PR #13 fixes production deploy ordering; its CI is green, but merging it triggers the production deployment workflow and requires explicit operator approval.
-- Do not apply migration 0011 to production until its RLS and ownership model has been reviewed and approved.
+- PR #13 affects production deployment ordering; merging it triggers a production deployment workflow and requires separate explicit operator approval.
+- Migrations 0011 and 0012 are applied to the dedicated OnlyAiPro Supabase project; do not reapply them. Continue acceptance testing in an isolated environment.
 - Do not configure a paid AI API, vendor subscriptions, payment provider, or external production deployment without explicit approval.
 - Validate only verified third-party pricing and integration claims. If the catalog cannot support a requested solution, tell the customer and do not produce a purchase-ready quote.
+
+
+## Current execution status (2027-01-01)
+- PR #14 CI run #290 is green; PR #14 remains open and unmerged.
+- The Solution Studio schema and owner-integrity constraints are applied to the dedicated Supabase project.
+- Remaining acceptance work: two-account isolation tests in a non-production environment, end-to-end browser-write/logout tests, one fully verified provider/integration/blueprint path, an approved service-rate entry, and a working synthetic-data preview runner.
+- Supabase development-branch creation has a quoted recurring cost of USD 0.01344 per hour and is not authorized yet. Do not create it or any other billable resource without separate cost approval.
+- Auth leaked-password protection remains a warning to review; no setting change has been made.
