@@ -83,7 +83,9 @@ Run it from `onlyaipro/app` with these environment variables set in the shell (n
 Then run `npm test`. The integration cases are skipped when any required variable is absent, so ordinary CI does not connect to a live database. The test is read-only and does not create or delete fixtures. Use only a dedicated non-production project and synthetic records. The harness also checks that Account B receives HTTP 404 when requesting options for Account A's request or selecting Account A's proposal, and that Account B's portfolio response contains neither Account A ID. These API checks require `SUPABASE_TEST_APP_URL` to point to a non-production app connected to the same dedicated test project. Passing this test is one part of acceptance; browser-write denial, account cleanup, and the negative/positive Migration 0012 constraint tests remain separate. Migration 0012 itself is already applied and structurally verified.
 
 
-## Current execution status (2027-01-01)
-- CI run #302 passed on the current PR head. All build-job steps completed successfully, including lint, typecheck, unit tests, npm audit, Next.js build, Cloudflare bundle validation and Playwright E2E. The workflow summary does not establish that environment-dependent two-account acceptance ran.
-- The Supabase project has no development branches. A branch quote was USD 0.01344 per hour; no branch has been created.
+## Current execution status (2027-01-01, CI #312)
+- PR #14 CI run #312 passed on head `cdf40029e75dd0e3c44859b7cb43e9bae302ad3f`. Unit tests: 20 passed, 0 failed, 6 environment-dependent tests skipped. Playwright E2E: 8 passed. Lint, typecheck, npm audit, Next.js build, Cloudflare Worker bundle and Wrangler validation passed.
+- The six skipped unit/integration cases include environment-dependent database acceptance; passing CI does not establish live two-account isolation.
+- A read-only catalog inspection confirmed the eight foreign-key column sequences match the proposed indexes in migration 0013: (proposal_id,request_id,user_id), request_id, tool_id, (integration_id,tool_id), tool_id, (proposal_id,request_id,user_id), request_id, and (request_id,user_id), respectively.
+- Migration 0013 is branch-only and NOT applied to the hosted database. The project has no development branches. A prior branch quote was USD 0.01344 per hour; no branch was created.
 - Do not run this harness against production. It remains skipped until a non-production project/app, disposable accounts and synthetic fixture IDs are available.
