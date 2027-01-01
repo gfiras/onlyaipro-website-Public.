@@ -74,7 +74,7 @@ begin
   end;
   if not v_failed then raise exception 'Malformed proposal payload was not rejected with a validation error'; end if;
 end
-$;
+$block$;
 
 -- Cross-owner calls must not expose or mutate another customer's request.
 do $$
