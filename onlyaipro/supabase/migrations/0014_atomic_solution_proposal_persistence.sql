@@ -185,3 +185,98 @@ revoke all on function public.persist_solution_proposals(uuid, uuid, jsonb)
   from public, anon, authenticated;
 grant execute on function public.persist_solution_proposals(uuid, uuid, jsonb)
   to service_role;
+
+
+-- Atomically claim a presented proposal and create its pending preview record.
+create or replace function public.select_solution_proposal(
+  p_proposal_id uuid,
+  p_user_id uuid
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  v_request_id uuid;
+  v_request_status text;
+  v_proposal_status text;
+  v_cost_status text;
+  v_preview jsonb;
+begin
+  if p_proposal_id is null or p_user_id is null then
+    raise exception 'Invalid proposal selection input' using errcode = '22023';
+  end if;
+
+  -- Resolve the request, then lock it first so competing selections of
+  -- different options for the same request are serialized consistently.
+  select request_id into v_request_id
+  from public.solution_proposals
+  where id = p_proposal_id and user_id = p_user_id;
+  if not found then
+    raise exception 'Proposal not found' using errcode = 'P0002';
+  end if;
+
+  select status into v_request_status
+  from public.customer_requests
+  where id = v_request_id and user_id = p_user_id
+  for update;
+  if not found then
+    raise exception 'Customer request not found' using errcode = 'P0002';
+  end if;
+  if v_request_status <> 'proposed' then
+    raise exception 'Customer request is no longer open for selection' using errcode = '55000';
+  end if;
+
+  select status, cost_status into v_proposal_status, v_cost_status
+  from public.solution_proposals
+  where id = p_proposal_id and request_id = v_request_id and user_id = p_user_id
+  for update;
+  if not found then
+    raise exception 'Proposal not found' using errcode = 'P0002';
+  end if;
+  if v_proposal_status <> 'presented' or v_cost_status <> 'verified' then
+    raise exception 'Only a verified presented proposal can be selected' using errcode = '55000';
+  end if;
+
+  update public.solution_proposals
+  set status = 'selected'
+  where id = p_proposal_id and user_id = p_user_id;
+
+  insert into public.solution_previews (
+    proposal_id, request_id, user_id, status, test_report, limitations
+  ) values (
+    p_proposal_id,
+    v_request_id,
+    p_user_id,
+    'not_started',
+    jsonb_build_object('status', 'pending', 'note', 'A sandbox preview must be configured and tested before payment is enabled.'),
+    jsonb_build_array('No payment is available until a working preview and acceptance checks are recorded.')
+  ) returning jsonb_build_object(
+    'id', id,
+    'status', status,
+    'test_report', test_report,
+    'limitations', limitations
+  ) into v_preview;
+
+  update public.customer_requests
+  set status = 'selected', updated_at = now()
+  where id = v_request_id and user_id = p_user_id and status = 'proposed';
+  if not found then
+    raise exception 'Customer request selection state changed' using errcode = '55000';
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'selected_proposal_id', p_proposal_id,
+    'preview', v_preview,
+    'payment_enabled', false,
+    'message', 'Your preferred option is saved. The pre-payment preview is not ready yet, so no payment or purchase can proceed.'
+  );
+end;
+$$;
+
+revoke all on function public.select_solution_proposal(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.select_solution_proposal(uuid, uuid)
+  to service_role;
