@@ -1,7 +1,7 @@
 # Appointment booking solution — implementation blueprint
 
 Reviewed: 2027-01-01  
-Status: **design draft only**. This document does not certify a provider, create a live integration, establish prices, or authorize production changes.
+Status: **non-production implementation and design draft**. The local mock adapter, request ledger, API routes, and customer workspace are implemented on the feature branch. This document does not certify a provider, create a live integration, establish prices, or authorize production changes.
 
 ## 1. Customer outcome
 
@@ -84,17 +84,17 @@ Desk research, a documentation link, or a manually entered URL is not itself pro
 
 The application now has `app/lib/appointment-booking/in-memory-adapter.ts` and `app/tests/appointment-booking-adapter.test.mjs`. The adapter is deterministic, in-memory, and intended only for unit tests/concept demonstrations. It exercises UTC interval overlap, candidate-slot filtering, idempotency-key replay protection, cancellation, input validation, and IANA time-zone validation. It has no network client, OAuth, persistence, calendar provider, notification sender, or real booking capability. Its `confirmed` status is local mock state only and must never be presented to customers as an actual provider-confirmed appointment.
 
-## 8. Non-production database ledger (migration 0021; pending CI)
+## 8. Non-production database ledger (migration 0021; branch CI passed)
 
 A proposed additive migration, `0021_customer_appointment_request_ledger.sql`, adds a customer-owned appointment request table and service-only RPCs for request, reschedule, and cancellation. It uses per-owner/resource transaction advisory locks to serialize overlapping slot checks, a per-owner idempotency key, half-open UTC intervals, IANA time-zone validation, and owner-scoped read RLS. The initial state is `requested`, not `confirmed`: only a future verified provider adapter may mark an appointment confirmed after external reconciliation. Browser roles receive read-only access; writes are intended through authenticated server routes using the service role after verifying the session owner.
 
-The migration and SQL smoke test are on the feature branch only. They have not been applied to hosted Supabase. The smoke suite checks replay, payload mismatch, overlap rejection, independent customer calendars, reschedule conflicts, cross-owner cancellation, idempotent cancellation, released slots, timezone rejection, and RLS visibility.
+The migration and SQL smoke test are on the feature branch only. They have not been applied to hosted Supabase. The migration smoke job passed in CI. The smoke suite checks replay, payload mismatch, overlap rejection, independent customer calendars, reschedule conflicts, cross-owner cancellation, idempotent cancellation, released slots, timezone rejection, and RLS visibility.
 
 ## 9. Customer workspace UI (feature branch)
 
 A multilingual customer page at `/appointments` provides sign-in/sign-up, creation of appointment requests, an owner-scoped list, rescheduling, and cancellation. The home navigation links to the workspace. The page uses the browser's detected IANA timezone for datetime entry and displays stored times in that timezone. It records explicit consent and clearly labels new records as requests, not confirmed bookings.
 
-This is a request-ledger interface only. It does not yet offer provider availability lookup, calendar OAuth, outbound email/SMS/WhatsApp, staff scheduling, payment collection, or customer-facing confirmations. The workspace and its API depend on migration 0021 and must not be enabled in production until that migration and the complete deployment plan receive separate approval.
+This is a request-ledger interface only. It does not yet offer provider availability lookup, calendar OAuth, outbound email/SMS/WhatsApp, staff scheduling, payment collection, or customer-facing confirmations. The workspace and its API depend on migration 0021 and must not be enabled in production until that migration and the complete deployment plan receive separate approval. The local two-account tenant-isolation E2E passed on the feature branch; it exercises owner create/list/reschedule/cancel, idempotent replay, overlap rejection, and cross-account read/cancel rejection. The suite is being extended to assert unauthenticated access denial, explicit-consent enforcement, cross-account reschedule rejection, and repeated-cancellation idempotency.
 
 ## 10. Delivery phases
 
