@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
         status: "failed",
         completed_at: now,
         failure_code: "concept_validation_failed",
-        test_report: { result: "failed", test_type: "concept_preview_render", checks: [] },
+        test_report: { result: "failed", test_type: "concept_preview_structure", checks: [] },
         updated_at: now
       })
       .eq("id", preview.id).eq("user_id", authData.user.id).eq("status", "building");
