@@ -79,7 +79,8 @@ begin
      or nullif(btrim(p_customer_name), '') is null
      or p_customer_email is null
      or p_customer_email !~* '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
-     or p_starts_at is null or p_ends_at is null or p_ends_at <= p_starts_at
+     or p_starts_at is null or p_starts_at <= pg_catalog.now()
+     or p_ends_at is null or p_ends_at <= p_starts_at
      or p_business_time_zone is null
      or not public.is_valid_iana_timezone(p_business_time_zone)
      or p_idempotency_key is null
@@ -151,7 +152,8 @@ declare
   v_appointment public.customer_appointments%rowtype;
 begin
   if p_user_id is null or p_appointment_id is null
-     or p_starts_at is null or p_ends_at is null or p_ends_at <= p_starts_at then
+     or p_starts_at is null or p_starts_at <= pg_catalog.now()
+     or p_ends_at is null or p_ends_at <= p_starts_at then
     raise exception 'Invalid appointment reschedule request' using errcode = '22023';
   end if;
 
