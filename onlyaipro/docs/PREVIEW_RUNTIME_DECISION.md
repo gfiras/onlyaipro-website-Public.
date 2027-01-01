@@ -1,3 +1,5 @@
+> **Superseded on 2027-01-01:** This document records the earlier concept-preview implementation notes. For the current product boundary, approval requirements, and provider decision, follow [PREVIEW_EXECUTION_DECISION.md](./PREVIEW_EXECUTION_DECISION.md). A static concept preview is not sandbox acceptance evidence and cannot authorize customer handoff.
+
 # OnlyAiPro preview runtime decision
 
 Status: free-tier implementation; full sandbox execution is deferred.
