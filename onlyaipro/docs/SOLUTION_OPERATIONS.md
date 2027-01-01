@@ -86,3 +86,9 @@ If any condition is missing, return a research-needed response. Never fabricate 
 - Requirement updates are limited to intake/clarification; proposals presented to the customer lock the requirements to avoid quote drift.
 - Paid vendor pricing rejects missing, blank, zero, negative and non-numeric amounts.
 - The two-account database-backed acceptance remains unexecuted; do not infer tenant-isolation acceptance from browser E2E or unit tests.
+
+
+## Prepared migration 0013 (not applied)
+- `0013_customer_solution_fk_indexes.sql` adds eight indexes for the foreign keys currently reported by Supabase performance advisor.
+- Read-only catalog inspection found no existing indexes with those names. This is not proof of migration performance or correctness; validate on non-production and compare advisor results/query plans first.
+- Do not apply migration 0013 to the hosted database without separate explicit approval.
