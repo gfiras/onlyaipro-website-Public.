@@ -36,6 +36,17 @@ test("same idempotency key and same payload returns the original booking", async
   assert.equal(second.createdAt, first.createdAt);
 });
 
+test("idempotency replay normalizes harmless surrounding whitespace", async () => {
+  const store = adapter();
+  const first = await store.createBooking(input());
+  const replay = await store.createBooking(input({
+    serviceId: " consultation ",
+    customerName: " Test Customer ",
+    customerEmail: " CUSTOMER@example.com "
+  }));
+  assert.equal(replay.id, first.id);
+});
+
 test("reusing an idempotency key with a different payload is rejected", async () => {
   const store = adapter();
   await store.createBooking(input());
@@ -96,6 +107,14 @@ test("invalid time ranges, contacts, time zones, and idempotency keys fail close
     BookingValidationError
   );
   await assert.rejects(
+    store.createBooking(input({
+      idempotencyKey: "booking-key-past-0001",
+      startAt: "2027-01-01T11:59:59.000Z",
+      endAt: "2027-01-01T12:30:00.000Z"
+    })),
+    BookingValidationError
+  );
+  await assert.rejects(
     store.createBooking(input({ customerEmail: "not-an-email" })),
     BookingValidationError
   );
@@ -107,6 +126,11 @@ test("invalid time ranges, contacts, time zones, and idempotency keys fail close
     store.createBooking(input({ idempotencyKey: "x" })),
     BookingValidationError
   );
+});
+
+test("invalid adapter clock fails closed", async () => {
+  const store = new InMemoryAppointmentAdapter(() => new Date("invalid"));
+  await assert.rejects(store.createBooking(input()), BookingValidationError);
 });
 
 test("missing booking lookup returns null and unknown cancellation is rejected", async () => {
