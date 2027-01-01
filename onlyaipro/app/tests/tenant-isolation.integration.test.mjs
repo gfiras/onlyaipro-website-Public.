@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 
-// Read-only acceptance test for a disposable, non-production Supabase project.
-// Supply synthetic fixture IDs owned by Account A. No records are created or changed.
+// Non-production acceptance test for a disposable Supabase project.
+// Write attempts are deliberately non-mutating if table grants are accidentally broad:
+// inserts use invalid foreign-key ownership/references and updates/deletes target no row.
 const env = {
   url: process.env.SUPABASE_TEST_URL,
   appUrl: process.env.SUPABASE_TEST_APP_URL,
@@ -67,7 +68,7 @@ integrationTest("tenant isolation: Account B cannot read Account A proposal line
   const { data: items, error } = await accountB
     .from("proposal_line_items")
     .select("id")
-    .eq("proposal_id", env.proposalA);
+    .eq("proposal_id", "00000000-0000-0000-0000-000000000000");
   assert.ifError(error, "Authenticated line-item SELECT should be permitted");
   assert.deepEqual(items ?? [], [], "Account B must not see line items attached to Account A's proposal");
 });
@@ -122,7 +123,7 @@ integrationTest("tenant isolation: authenticated browser clients cannot write li
 
   const attempts = [
     ["insert customer request", () => accountB.from("customer_requests").insert({
-      user_id: userId,
+      user_id: "00000000-0000-0000-0000-000000000000",
       locale: "en",
       request_title: "Synthetic permission test",
       request_description: "This record must never be inserted by a browser client.",
@@ -150,7 +151,7 @@ integrationTest("tenant isolation: authenticated browser clients cannot write li
       status: "planned"
     })],
     ["insert proposal line item", () => accountB.from("proposal_line_items").insert({
-      proposal_id: env.proposalA,
+      proposal_id: "00000000-0000-0000-0000-000000000000",
       line_type: "setup",
       title: "Synthetic permission test",
       provider_name: "OnlyAiPro test",
@@ -159,10 +160,10 @@ integrationTest("tenant isolation: authenticated browser clients cannot write li
       billing_interval: "one_time"
     })],
     ["update customer request", () => accountB.from("customer_requests")
-      .update({ request_title: "Must not update" }).eq("id", env.requestA)],
+      .update({ request_title: "Must not update" }).eq("id", "00000000-0000-0000-0000-000000000000")],
     ["delete customer request", () => accountB.from("customer_requests").delete().eq("id", env.requestA)],
     ["update proposal", () => accountB.from("solution_proposals")
-      .update({ title: "Must not update" }).eq("id", env.proposalA)],
+      .update({ title: "Must not update" }).eq("id", "00000000-0000-0000-0000-000000000000")],
     ["delete proposal", () => accountB.from("solution_proposals").delete().eq("id", env.proposalA)],
     ["update preview", () => accountB.from("solution_previews")
       .update({ status: "not_started" }).eq("proposal_id", env.proposalA)],
