@@ -197,3 +197,44 @@ end
 $$;
 
 select 'atomic Solution Studio RPC smoke tests passed' as result;
+
+-- Verify the authenticated RLS boundary for two synthetic customer identities.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+do $$
+declare
+  v_requests integer;
+  v_proposals integer;
+  v_lines integer;
+  v_previews integer;
+begin
+  select count(*) into v_requests from public.customer_requests;
+  select count(*) into v_proposals from public.solution_proposals;
+  select count(*) into v_lines from public.proposal_line_items;
+  select count(*) into v_previews from public.solution_previews;
+  if v_requests <> 1 or v_proposals <> 1 or v_lines <> 2 or v_previews <> 1 then
+    raise exception 'Owner A RLS visibility mismatch: requests %, proposals %, lines %, previews %',
+      v_requests, v_proposals, v_lines, v_previews;
+  end if;
+end
+$$;
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
+do $$
+declare
+  v_requests integer;
+  v_proposals integer;
+  v_lines integer;
+  v_previews integer;
+begin
+  select count(*) into v_requests from public.customer_requests;
+  select count(*) into v_proposals from public.solution_proposals;
+  select count(*) into v_lines from public.proposal_line_items;
+  select count(*) into v_previews from public.solution_previews;
+  if v_requests <> 1 or v_proposals <> 0 or v_lines <> 0 or v_previews <> 0 then
+    raise exception 'Owner B RLS isolation mismatch: requests %, proposals %, lines %, previews %',
+      v_requests, v_proposals, v_lines, v_previews;
+  end if;
+end
+$$;
+rollback;
