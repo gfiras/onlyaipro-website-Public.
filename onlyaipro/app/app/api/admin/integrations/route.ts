@@ -39,7 +39,7 @@ async function authorizedAdmin(request: NextRequest) {
   if (data.user.app_metadata?.role !== "admin") {
     return { error: "Administrator access required.", status: 403 as const };
   }
-  return { pair };
+  return { pair, userId: data.user.id };
 }
 
 export async function GET(request: NextRequest) {
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
   const [{ data: integrations, error: integrationError }, { data: tools, error: toolsError }] = await Promise.all([
     auth.pair.admin.from("tool_integrations")
-      .select("id,tool_id,integration_name,integration_type,auth_method,status,docs_url,supports_actions,rate_limit_notes,data_processing_notes,last_tested_at,test_evidence_url,created_at,updated_at,tools(slug,status,verification,tool_translations(locale,name))")
+      .select("id,tool_id,integration_name,integration_type,auth_method,status,docs_url,supports_actions,rate_limit_notes,data_processing_notes,last_tested_at,test_evidence_url,verified_by,verified_at,verification_notes,created_at,updated_at,tools(slug,status,verification,tool_translations(locale,name))")
       .order("updated_at", { ascending: false })
       .limit(200),
     auth.pair.admin.from("tools")
@@ -143,6 +143,68 @@ export async function POST(request: NextRequest) {
   }
   return NextResponse.json({ ok: true, integration_id: data.id, status: "draft" }, {
     status: 201,
+    headers: { "Cache-Control": "no-store" }
+  });
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await authorizedAdmin(request);
+  if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
+  const body = await readBoundedJson(request, 4_096);
+  if (!isRecord(body)) return NextResponse.json({ error: "Invalid or oversized request." }, { status: 400 });
+
+  const integrationId = clean(body.integration_id, 64);
+  const evidenceUrl = clean(body.test_evidence_url, 700);
+  const verificationNotes = clean(body.verification_notes, 1_200);
+  if (!/^[0-9a-f-]{36}$/i.test(integrationId) ||
+      !validHttps(evidenceUrl) ||
+      verificationNotes.length < 30) {
+    return NextResponse.json({
+      error: "Provide a valid integration_id, HTTPS test-evidence URL, and test notes of at least 30 characters."
+    }, { status: 400 });
+  }
+
+  const { data: candidate, error: candidateError } = await auth.pair.admin.from("tool_integrations")
+    .select("id,tool_id,status")
+    .eq("id", integrationId)
+    .maybeSingle();
+  if (candidateError) return NextResponse.json({ error: "Could not load the integration record." }, { status: 502 });
+  if (!candidate || candidate.status !== "draft") {
+    return NextResponse.json({ error: "Only a draft integration can be verified." }, { status: 409 });
+  }
+
+  const { data: linkedTool, error: linkedToolError } = await auth.pair.admin.from("tools")
+    .select("id,status,verification")
+    .eq("id", candidate.tool_id)
+    .maybeSingle();
+  if (linkedToolError) return NextResponse.json({ error: "Could not validate the linked catalog tool." }, { status: 502 });
+  if (!linkedTool || linkedTool.status !== "published" || linkedTool.verification !== "verified") {
+    return NextResponse.json({ error: "The linked catalog tool must remain published and verified before integration approval." }, { status: 409 });
+  }
+
+  const now = new Date().toISOString();
+  const { data, error } = await auth.pair.admin.from("tool_integrations")
+    .update({
+      status: "verified",
+      last_tested_at: now,
+      test_evidence_url: evidenceUrl,
+      verified_by: auth.userId,
+      verified_at: now,
+      verification_notes: verificationNotes,
+      updated_at: now
+    })
+    .eq("id", integrationId)
+    .eq("status", "draft")
+    .select("id,tool_id,integration_name,status,last_tested_at,test_evidence_url,verified_by,verified_at,verification_notes")
+    .maybeSingle();
+
+  if (error) return NextResponse.json({ error: "Could not verify the integration." }, { status: 502 });
+  if (!data) return NextResponse.json({
+    error: "Only a draft integration can be verified. Refresh the registry and check its status."
+  }, { status: 409 });
+
+  return NextResponse.json({ ok: true, integration: data }, {
     headers: { "Cache-Control": "no-store" }
   });
 }
