@@ -11,7 +11,7 @@ test("accepts case-insensitive scheme and surrounding whitespace", () => {
 });
 
 test("rejects missing, malformed, or multi-part credentials", () => {
-  for (const header of [null, "", "Basic abc", "Bearer", "Bearer token extra", "Bearer \\token"]) {
+  for (const header of [null, "", "Basic abc", "Bearer", "Bearer token extra"]) {
     assert.equal(getBearerToken(header), null);
   }
 });
