@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await pair.admin.from("customer_requests")
     .select(`
-      id,request_title,status,created_at,updated_at,
+      id,request_title,request_description,business_type,locale,requirements,status,created_at,updated_at,
       solution_proposals(
         id,option_key,title,summary,status,cost_status,currency,
         estimated_days_min,estimated_days_max,total_setup_amount,
