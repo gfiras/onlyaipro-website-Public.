@@ -14,7 +14,7 @@ alter table public.solution_previews
         preview_url is not null
         and completed_at is not null
         and jsonb_typeof(test_report) = 'object'
-        and test_report ->> 'result' = 'passed'
+        and coalesce(test_report ->> 'result', '') = 'passed'
       )
     ),
   add constraint solution_previews_building_requires_start
@@ -181,7 +181,7 @@ begin
      or v_preview.status <> 'ready'
      or v_preview.completed_at is null
      or jsonb_typeof(v_preview.test_report) <> 'object'
-     or v_preview.test_report ->> 'result' <> 'passed'
+     or coalesce(v_preview.test_report ->> 'result', '') <> 'passed'
      or v_preview.test_report ->> 'preview_provider' is distinct from v_preview.preview_provider
      or coalesce(v_preview.test_report ->> 'test_type', '') not in ('concept_preview_structure','sandbox_acceptance')
      or v_preview.preview_url is null
