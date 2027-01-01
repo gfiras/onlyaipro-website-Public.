@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canEditRequestRequirements, canGenerateProposals, getClarifyingQuestions, estimateBlueprintQuote, getQuoteReadiness, hasPotentialSensitiveData } from "../lib/solution-architect.ts";
+import { canEditRequestRequirements, canGenerateProposals, parsePositiveAmount, getClarifyingQuestions, estimateBlueprintQuote, getQuoteReadiness, hasPotentialSensitiveData } from "../lib/solution-architect.ts";
 
 const completeBlueprint = {
   id: "blueprint-1",
@@ -117,4 +117,18 @@ test("proposal generation is limited to intake and clarification states", () => 
   }
   assert.equal(canGenerateProposals("intake"), true);
   assert.equal(canGenerateProposals("clarifying"), true);
+});
+
+
+test("paid vendor prices must be explicit positive finite amounts", () => {
+  assert.equal(parsePositiveAmount(null), null);
+  assert.equal(parsePositiveAmount(undefined), null);
+  assert.equal(parsePositiveAmount(""), null);
+  assert.equal(parsePositiveAmount("   "), null);
+  assert.equal(parsePositiveAmount(0), null);
+  assert.equal(parsePositiveAmount("0"), null);
+  assert.equal(parsePositiveAmount(-1), null);
+  assert.equal(parsePositiveAmount("not-a-price"), null);
+  assert.equal(parsePositiveAmount("19.99"), 19.99);
+  assert.equal(parsePositiveAmount(24), 24);
 });
