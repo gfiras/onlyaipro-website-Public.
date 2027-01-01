@@ -30,7 +30,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Added a provider integration research shortlist for scheduling, CRM, messaging, transactional email, automation and payments. It is desk research only; no provider is marked verified or connected.
 - No live model provider is configured. The current intake uses deterministic clarification questions; it is not yet an autonomous generative AI consultant.
 - Migration 0011 was applied successfully to the dedicated Supabase project on 2026-12-31. The earlier empty catalog link table named `tool_integrations` was preserved as `catalog_tool_integrations_legacy`; no rows were lost.
-- Migration 0012 adds a composite foreign key ensuring every proposal's `user_id` matches the owner of its customer request. It is committed to this PR branch but NOT applied to Supabase; explicit approval is required before application.
+- Migration 0012 adds a composite foreign key ensuring every proposal's `user_id` matches the owner of its customer request. It was applied to the dedicated Supabase project on 2027-01-01 after explicit user approval. The preflight found no null or duplicate request keys, no orphan proposals and no owner mismatches. Post-apply verification confirms both constraints exist and are validated.
 
 ## Latest live database audit (read-only, 2027-01-01)
 - Project status is `ACTIVE_HEALTHY`, PostgreSQL 17.
@@ -69,3 +69,12 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Existing published tool records have the `provider_kind` column (default `ai_tool`); classifications still need review before introducing non-AI providers.
 - No sandbox execution runner, real integration credentials, payment gateway, or production orchestration has been activated.
 - The customer portfolio API and UI are coded and their required lifecycle schema is present. Database-level proposal/request owner integrity is addressed in pending Migration 0012; end-to-end two-account tenant-isolation testing remains to be completed.
+
+
+## Latest follow-up verification (2027-01-01)
+- Migration `proposal_request_owner_integrity` was applied after explicit approval. The migration ledger now includes version `20270101125104`.
+- Post-apply verification confirms the validated unique constraint `customer_requests_id_user_id_key` on `(id, user_id)` and validated composite FK `solution_proposals_request_owner_fkey` on `(request_id, user_id)` referencing the matching customer request owner.
+- The migration preflight found no null or duplicate request keys, orphan proposals, or proposal/request owner mismatches.
+- The latest CI run #288 on commit `da6c3631cfa5dfeb7e0cad8c752c863a5b01bea9` completed successfully: lint, typecheck, unit tests, dependency checks, npm audit, Next.js build, Cloudflare bundle, Wrangler validation, Chromium installation and Playwright E2E.
+- The AI provider request now rejects HTTP redirects to avoid forwarding configured credentials to a redirected destination; a unit test asserts this behavior.
+- The Supabase security advisor still reports leaked-password protection disabled. This auth setting has not been changed.
