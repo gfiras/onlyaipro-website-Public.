@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   hasCurrentBlueprintDependencies,
+  hasAdminRole,
   isFreshEvidence
 } from "../lib/blueprint-evidence.ts";
 
@@ -60,4 +61,14 @@ test("blueprint dependency validation rejects retired, mismatched, or stale inte
 
 test("blueprint dependency validation rejects empty component sets", () => {
   assert.equal(hasCurrentBlueprintDependencies([], tools, integrations, now), false);
+});
+
+test("admin authorization accepts only the exact admin app_metadata claim", () => {
+  assert.equal(hasAdminRole({ role: "admin" }), true);
+  assert.equal(hasAdminRole({ role: "Admin" }), false);
+  assert.equal(hasAdminRole({ role: "user" }), false);
+  assert.equal(hasAdminRole({}), false);
+  assert.equal(hasAdminRole(null), false);
+  assert.equal(hasAdminRole(["admin"]), false);
+  assert.equal(hasAdminRole("admin"), false);
 });
