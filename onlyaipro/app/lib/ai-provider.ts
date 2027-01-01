@@ -1,3 +1,4 @@
+import { readBoundedJson } from "./request-body.ts";
 import { getClarifyingQuestions, hasPotentialSensitiveData, type Locale } from "./solution-architect.ts";
 
 type Input = {
@@ -82,7 +83,8 @@ export async function generateClarificationQuestions(input: Input): Promise<Resu
       signal: AbortSignal.timeout(10_000)
     });
     if (!response.ok) return { questions: fallback, mode: "guided_intake" };
-    const payload: unknown = await response.json();
+    const payload = await readBoundedJson(response, 32_768);
+    if (!payload) return { questions: fallback, mode: "guided_intake" };
     if (!payload || typeof payload !== "object") return { questions: fallback, mode: "guided_intake" };
     const choices = (payload as Record<string, unknown>).choices;
     if (!Array.isArray(choices) || !choices[0] || typeof choices[0] !== "object") return { questions: fallback, mode: "guided_intake" };
