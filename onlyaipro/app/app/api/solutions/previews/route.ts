@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
   if (!requestRow || !preview) return NextResponse.json({ error: "The selected proposal has no preview record." }, { status: 409 });
 
   if (preview.status === "ready" && preview.preview_url &&
-      (!preview.expires_at || Date.parse(preview.expires_at) > Date.now()) &&
+      (preview.expires_at && Date.parse(preview.expires_at) > Date.now()) &&
       preview.test_report?.result === "passed") {
     return NextResponse.json({ ok: true, preview, already_ready: true }, {
       headers: { "Cache-Control": "no-store", "Vary": "Authorization" }
