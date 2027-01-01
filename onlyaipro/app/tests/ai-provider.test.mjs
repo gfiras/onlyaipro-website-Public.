@@ -21,11 +21,13 @@ test("model-assisted clarification uses only the configured provider after expli
     model: process.env.ONLYAIPRO_AI_MODEL
   };
   let called = false;
+  let capturedRedirect;
   process.env.ONLYAIPRO_AI_BASE_URL = "https://example-model-provider.test/v1";
   process.env.ONLYAIPRO_AI_API_KEY = "test-only-secret";
   process.env.ONLYAIPRO_AI_MODEL = "test-model";
-  globalThis.fetch = async () => {
+  globalThis.fetch = async (_input, init) => {
     called = true;
+    capturedRedirect = init?.redirect;
     return new Response(JSON.stringify({
       choices: [{ message: { content: JSON.stringify({ questions: [
         "How many users will need access?",
@@ -42,6 +44,7 @@ test("model-assisted clarification uses only the configured provider after expli
       consentToExternalProcessing: true
     });
     assert.equal(called, true);
+    assert.equal(capturedRedirect, "error", "provider redirects must be rejected to prevent forwarding credentials");
     assert.equal(result.mode, "model_assisted");
     assert.equal(result.questions.length, 4);
   } finally {
