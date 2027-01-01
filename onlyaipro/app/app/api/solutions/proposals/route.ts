@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getQuoteReadiness, type BlueprintCandidate, type BlueprintCostLine, type SolutionTier } from "@/lib/solution-architect";
+import { canGenerateProposals, getQuoteReadiness, type BlueprintCandidate, type BlueprintCostLine, type SolutionTier } from "@/lib/solution-architect";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -97,8 +97,8 @@ export async function POST(request: NextRequest) {
     .select("id,user_id,request_title,request_description,business_type,locale,requirements,status")
     .eq("id", body.request_id).eq("user_id", auth.user.id).maybeSingle();
   if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
-  if (["selected", "delivered", "maintenance", "archived"].includes(customerRequest.status)) {
-    return NextResponse.json({ error: "This request already has a selected or completed solution and cannot be repriced." }, { status: 409 });
+  if (!canGenerateProposals(customerRequest.status)) {
+    return NextResponse.json({ error: "Solution options can only be generated while this request is in intake or clarification. Previewed, selected, active, delivered, and archived requests cannot be repriced." }, { status: 409 });
   }
 
   const { data: blueprints, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
