@@ -130,7 +130,7 @@ begin
   begin
     update public.solution_previews
     set status = 'ready', preview_url = 'https://preview.example.test/demo',
-        completed_at = now(), test_report = '{"result":"passed"}'::jsonb
+        completed_at = now(), test_report = '{"result":"passed","test_type":"concept_preview_render","preview_provider":"static-concept"}'::jsonb
     where id = '77777777-7777-4777-8777-777777777777';
   exception when check_violation then
     v_rejected := true;
@@ -169,7 +169,7 @@ set status = 'ready',
     preview_url = 'https://preview.example.test/synthetic',
     completed_at = now(),
     expires_at = now() + interval '1 hour',
-    test_report = '{"result":"passed","test_type":"render_smoke","synthetic":true}'::jsonb
+    test_report = '{"result":"passed","test_type":"concept_preview_render","preview_provider":"static-concept","synthetic":true}'::jsonb
 where id = '77777777-7777-4777-8777-777777777777';
 
 -- Ownership and proposal linkage cannot be rewritten.
@@ -204,7 +204,7 @@ set status = 'ready',
     preview_url = 'https://preview.example.test/synthetic-v2',
     completed_at = now(),
     expires_at = now() + interval '1 hour',
-    test_report = '{"result":"passed","test_type":"concept_preview_render","synthetic":true}'::jsonb
+    test_report = '{"result":"passed","test_type":"concept_preview_render","preview_provider":"static-concept","synthetic":true}'::jsonb
 where id = '77777777-7777-4777-8777-777777777777';
 
 -- Cross-owner approval must look like a missing proposal and create no project.
