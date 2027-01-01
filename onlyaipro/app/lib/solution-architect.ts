@@ -175,7 +175,10 @@ export function hasPotentialSensitiveData(value: string): boolean {
     /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
     /\b(?:sk-[A-Za-z0-9_-]{16,}|api[_ -]?key\s*[:=]\s*[^\s,;]{8,})/i,
     /\b(?:credit card|card number|iban|passport|national id|patient id)\s*[:#=]?\s*[A-Z0-9 -]{7,}/i,
-    /\b(?:patient|client)\s+(?:name|record)\s*[:=]\s*[A-Z][A-Za-z -]{2,}/i
+    /\b(?:patient|client)\s+(?:name|record)\s*[:=]\s*[A-Z][A-Za-z -]{2,}/i,
+    /(?:\+|00)\d[\d\s().-]{7,}\d/,
+    /\b(?:phone|mobile|telephone|tel)\s*[:=]?\s*\+?[\d\s().-]{7,}\b/i,
+    /(?:رقم\s*الهاتف|هاتف|جوال)\s*[:=：]?\s*\+?[\d\s().-]{7,}/i
   ];
   return patterns.some((pattern) => pattern.test(value));
 }
