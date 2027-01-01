@@ -170,6 +170,13 @@ begin
 end
 $$;
 
+-- Create one synthetic project for Account A to cover the final lifecycle table.
+insert into public.customer_projects (request_id, proposal_id, user_id, project_name, status)
+select proposal.request_id, proposal.id, proposal.user_id, 'Synthetic Account A project', 'awaiting_approval'
+from public.solution_proposals proposal
+where proposal.request_id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+  and proposal.option_key = 'starter';
+
 -- A second selection attempt and a cross-owner selection must fail without new previews.
 do $$
 declare
@@ -226,14 +233,16 @@ declare
   v_proposals integer;
   v_lines integer;
   v_previews integer;
+  v_projects integer;
 begin
   select count(*) into v_requests from public.customer_requests;
   select count(*) into v_proposals from public.solution_proposals;
   select count(*) into v_lines from public.proposal_line_items;
   select count(*) into v_previews from public.solution_previews;
-  if v_requests <> 1 or v_proposals <> 1 or v_lines <> 2 or v_previews <> 1 then
-    raise exception 'Owner A RLS visibility mismatch: requests %, proposals %, lines %, previews %',
-      v_requests, v_proposals, v_lines, v_previews;
+  select count(*) into v_projects from public.customer_projects;
+  if v_requests <> 1 or v_proposals <> 1 or v_lines <> 2 or v_previews <> 1 or v_projects <> 1 then
+    raise exception 'Owner A RLS visibility mismatch: requests %, proposals %, lines %, previews %, projects %',
+      v_requests, v_proposals, v_lines, v_previews, v_projects;
   end if;
 end
 $$;
@@ -244,15 +253,40 @@ declare
   v_proposals integer;
   v_lines integer;
   v_previews integer;
+  v_projects integer;
 begin
   select count(*) into v_requests from public.customer_requests;
   select count(*) into v_proposals from public.solution_proposals;
   select count(*) into v_lines from public.proposal_line_items;
   select count(*) into v_previews from public.solution_previews;
-  if v_requests <> 1 or v_proposals <> 0 or v_lines <> 0 or v_previews <> 0 then
-    raise exception 'Owner B RLS isolation mismatch: requests %, proposals %, lines %, previews %',
-      v_requests, v_proposals, v_lines, v_previews;
+  select count(*) into v_projects from public.customer_projects;
+  if v_requests <> 1 or v_proposals <> 0 or v_lines <> 0 or v_previews <> 0 or v_projects <> 0 then
+    raise exception 'Owner B RLS isolation mismatch: requests %, proposals %, lines %, previews %, projects %',
+      v_requests, v_proposals, v_lines, v_previews, v_projects;
   end if;
 end
 $$;
+
+-- Browser roles must have no write grants on any customer lifecycle table.
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'customer_requests',
+    'solution_proposals',
+    'proposal_line_items',
+    'solution_previews',
+    'customer_projects'
+  ]
+  loop
+    if has_table_privilege('authenticated', format('public.%I', table_name), 'INSERT') or
+       has_table_privilege('authenticated', format('public.%I', table_name), 'UPDATE') or
+       has_table_privilege('authenticated', format('public.%I', table_name), 'DELETE') then
+      raise exception 'authenticated unexpectedly has a browser write privilege on public.%', table_name;
+    end if;
+  end loop;
+end
+$$;
+
 rollback;
