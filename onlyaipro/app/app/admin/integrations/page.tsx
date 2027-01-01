@@ -44,6 +44,7 @@ export default function AdminIntegrationsPage() {
   const [message, setMessage] = useState("");
   const [verificationEvidence, setVerificationEvidence] = useState<Record<string, string>>({});
   const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
+  const [verificationTestDates, setVerificationTestDates] = useState<Record<string, string>>({});
 
   const isAdmin = session?.user.app_metadata?.role === "admin";
 
@@ -82,8 +83,9 @@ export default function AdminIntegrationsPage() {
     if (!session) return;
     const evidenceUrl = verificationEvidence[integrationId]?.trim() ?? "";
     const notes = verificationNotes[integrationId]?.trim() ?? "";
-    if (!evidenceUrl.startsWith("https://") || notes.length < 30) {
-      setMessage("Add an HTTPS test-evidence link and test notes of at least 30 characters.");
+    const testedAt = verificationTestDates[integrationId] ?? "";
+    if (!evidenceUrl.startsWith("https://") || !testedAt || notes.length < 30) {
+      setMessage("Add an HTTPS test-evidence link, the date the test was actually performed, and test notes of at least 30 characters.");
       return;
     }
     setBusy(true);
@@ -98,6 +100,7 @@ export default function AdminIntegrationsPage() {
         body: JSON.stringify({
           integration_id: integrationId,
           test_evidence_url: evidenceUrl,
+          last_tested_at: testedAt,
           verification_notes: notes
         })
       });
@@ -266,6 +269,17 @@ export default function AdminIntegrationsPage() {
                         />
                       </label>
                       <label>
+                        Date the integration was actually tested (last 90 days)
+                        <input
+                          type="date"
+                          required
+                          max={new Date().toISOString().slice(0, 10)}
+                          min={new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}
+                          value={verificationTestDates[integration.id] ?? ""}
+                          onChange={(event) => setVerificationTestDates((current) => ({ ...current, [integration.id]: event.target.value }))}
+                        />
+                      </label>
+                      <label>
                         Test notes (minimum 30 characters)
                         <textarea
                           minLength={30}
@@ -276,7 +290,7 @@ export default function AdminIntegrationsPage() {
                       </label>
                       <button
                         type="button"
-                        disabled={busy || !verificationEvidence[integration.id]?.trim().startsWith("https://") || (verificationNotes[integration.id]?.trim().length ?? 0) < 30}
+                        disabled={busy || !verificationEvidence[integration.id]?.trim().startsWith("https://") || !verificationTestDates[integration.id] || (verificationNotes[integration.id]?.trim().length ?? 0) < 30}
                         onClick={() => verifyIntegration(integration.id)}
                       >
                         {busy ? "Saving…" : "Verify tested integration"}
