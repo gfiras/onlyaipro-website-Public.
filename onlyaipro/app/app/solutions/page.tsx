@@ -12,7 +12,7 @@ const authClient = url && key
   : null;
 
 type Locale = "en" | "fr" | "ar";
-type SavedPreview = { id: string; status: string; preview_url: string | null; limitations: string[]; updated_at: string };
+type SavedPreview = { id: string; status: string; preview_url: string | null; test_report: Record<string, unknown>; limitations: string[]; expires_at: string | null; updated_at: string };
 type SavedProject = { id: string; project_name: string; status: string; updated_at: string };
 type SavedProposal = { id: string; option_key: string; title: string; summary: string; status: string; cost_status: string; currency: string; estimated_days_min: number | null; estimated_days_max: number | null; total_setup_amount: number | null; recurring_monthly_amount: number | null; annual_billed_total: number | null; proposal_line_items: ProposalLine[]; solution_previews: SavedPreview[]; customer_projects: SavedProject[] };
 type SavedRequest = { id: string; request_title: string; request_description?: string; business_type?: string | null; locale?: Locale; requirements?: Record<string, string>; status: string; created_at: string; solution_proposals?: SavedProposal[] };
@@ -29,6 +29,7 @@ const copy = {
     questions:"A few questions to define the scope", answers:"Your answers", saveAnswers:"Save answers", saved:"Your saved requests", empty:"No saved requests yet.",
     guidedMode:"Guided intake is active. No external AI provider is configured, so your description is not sent to a model.",
     modelMode:"AI-assisted clarification is active using the provider you consented to.",
+    approve:"Approve scope and create project", approving:"Creating project…", approved:"Project created in your workspace. Payment is not activated.", approvalNeedsPreview:"Approval is available only after a current preview passes its acceptance tests.",
     note:"No purchase or paid service is activated here. This first release saves the brief and clarifies scope; it does not yet generate a final quote or claim integrations have passed testing.",
     aiConsent:"I consent to sending this project description to the configured AI provider for analysis. If no provider is configured, the request stays in guided mode.",
     privacy:"Privacy note: do not enter real patient records, health details, passwords, payment data, or API keys.",
@@ -44,6 +45,7 @@ const copy = {
     questions:"Quelques questions pour définir le périmètre", answers:"Vos réponses", saveAnswers:"Enregistrer les réponses", saved:"Vos demandes enregistrées", empty:"Aucune demande enregistrée.",
     guidedMode:"Le mode guidé est actif. Aucun fournisseur d'IA externe n'est configuré ; votre description n'est donc pas envoyée à un modèle.",
     modelMode:"La clarification assistée par IA est active avec le fournisseur auquel vous avez consenti.",
+    approve:"Approuver le périmètre et créer le projet", approving:"Création du projet…", approved:"Projet créé dans votre espace. Aucun paiement n'est activé.", approvalNeedsPreview:"L'approbation nécessite un aperçu actuel dont les tests d'acceptation ont réussi.",
     note:"Aucun achat ni service payant n'est activé ici. Cette première version enregistre le besoin et le clarifie ; elle ne génère pas encore de devis final et ne prétend pas que les intégrations ont été testées.",
     aiConsent:"J'accepte l'envoi de cette description au fournisseur d'IA configuré pour analyse. Sans fournisseur configuré, la demande reste en mode guidé.",
     privacy:"Confidentialité : n'ajoutez aucun dossier patient, détail médical, mot de passe, donnée bancaire ou clé API.",
@@ -59,6 +61,7 @@ const copy = {
     questions:"بعض الأسئلة لتحديد نطاق العمل", answers:"إجاباتك", saveAnswers:"حفظ الإجابات", saved:"طلباتك المحفوظة", empty:"لا توجد طلبات محفوظة بعد.",
     guidedMode:"وضع التوجيه الأساسي نشط. لا يوجد مزود ذكاء اصطناعي خارجي مهيأ، لذلك لا يُرسل وصفك إلى أي نموذج.",
     modelMode:"تحليل الاحتياجات بمساعدة الذكاء الاصطناعي نشط باستخدام المزود الذي وافقت عليه.",
+    approve:"أوافق على نطاق الحل وأنشئ المشروع", approving:"جارٍ إنشاء المشروع…", approved:"تم إنشاء المشروع في مساحة عملك. لم يتم تفعيل أي دفع.", approvalNeedsPreview:"تظهر الموافقة بعد نجاح اختبارات المعاينة الحالية فقط.",
     note:"لا يتم هنا شراء أي خدمة أو تفعيل أي اشتراك مدفوع. هذه النسخة الأولية تحفظ الطلب وتوضح الاحتياجات؛ ولا تقدم بعد عرض سعر نهائياً أو تدّعي نجاح اختبارات التكامل.",
     aiConsent:"أوافق على إرسال وصف المشروع إلى مزود الذكاء الاصطناعي المهيأ لتحليله. إذا لم يكن هناك مزود مهيأ، يبقى الطلب في وضع التوجيه الأساسي.",
     privacy:"تنبيه الخصوصية: لا تدخل ملفات مرضى حقيقية أو تفاصيل صحية أو كلمات مرور أو بيانات دفع أو مفاتيح API.",
@@ -86,6 +89,7 @@ export default function SolutionsPage() {
   const [selectedProposalId, setSelectedProposalId] = useState("");
   const [saved, setSaved] = useState<SavedRequest[]>([]);
   const [busy, setBusy] = useState(false);
+  const [approvingProposalId, setApprovingProposalId] = useState("");
   const [message, setMessage] = useState("");
   const t = copy[locale];
   const rtl = locale === "ar";
@@ -242,6 +246,24 @@ export default function SolutionsPage() {
     } finally { setBusy(false); }
   }
 
+  async function approveProposal(proposalId: string) {
+    if (!session) return setMessage(t.authRequired);
+    setApprovingProposalId(proposalId); setMessage("");
+    try {
+      const response = await fetch("/api/solutions/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ proposal_id: proposalId })
+      });
+      const payload = await response.json() as { error?: string; project_id?: string };
+      if (!response.ok) throw new Error(payload.error ?? t.error);
+      setMessage(t.approved);
+      await refreshPortfolio(session.access_token);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t.error);
+    } finally { setApprovingProposalId(""); }
+  }
+
   return <main className={`content-page solution-page ${rtl ? "rtl" : ""}`} dir={rtl ? "rtl" : "ltr"} lang={locale}>
     <Link href={`/?locale=${locale}`}>{t.back}</Link>
     <div className="solution-heading"><span className="kicker">{t.kicker}</span><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
@@ -305,6 +327,10 @@ export default function SolutionsPage() {
             <strong>{locale === "ar" ? "المعاينة قبل الدفع" : locale === "fr" ? "Aperçu avant paiement" : "Pre-payment preview"}: {preview.status}</strong>
             {preview.preview_url && <a href={preview.preview_url} target="_blank" rel="noreferrer">{locale === "ar" ? "فتح المعاينة" : locale === "fr" ? "Ouvrir l'aperçu" : "Open preview"} ↗</a>}
             {preview.limitations?.length > 0 && <small>{preview.limitations.join(" · ")}</small>}
+            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.result === "passed" && (!preview.expires_at || new Date(preview.expires_at).getTime() > Date.now()) && proposal.customer_projects.length === 0 &&
+              <button className="primary-link" type="button" disabled={Boolean(approvingProposalId) || busy} onClick={() => approveProposal(proposal.id)}>
+                {approvingProposalId === proposal.id ? t.approving : t.approve}
+              </button>}
           </div>)}
           {proposal.customer_projects.map((project) => <div className="solution-history-state" key={project.id}>
             <strong>{project.project_name} · {project.status}</strong>
