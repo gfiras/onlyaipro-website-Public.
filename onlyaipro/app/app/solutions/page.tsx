@@ -13,7 +13,7 @@ const authClient = url && key
 
 type Locale = "en" | "fr" | "ar";
 type ConceptPreviewView = { kind: "concept"; title: string; summary: string; steps: Array<{ number: number; title: string; description: string }>; costs: Array<{ title: string; provider: string; amount: number | null; currency: string; interval: string }>; limitations: string[]; disclaimer: string };
-type SavedPreview = { id: string; status: string; preview_url: string | null; test_report: { result?: string; test_type?: string; preview?: ConceptPreviewView }; limitations: string[]; expires_at: string | null; updated_at: string };
+type SavedPreview = { id: string; status: string; preview_url: string | null; test_report: { result?: string; test_type?: string; preview_provider?: string; preview?: ConceptPreviewView }; limitations: string[]; expires_at: string | null; updated_at: string };
 type SavedProject = { id: string; project_name: string; status: string; updated_at: string };
 type SavedProposal = { id: string; option_key: string; title: string; summary: string; status: string; cost_status: string; currency: string; estimated_days_min: number | null; estimated_days_max: number | null; total_setup_amount: number | null; recurring_monthly_amount: number | null; annual_billed_total: number | null; proposal_line_items: ProposalLine[]; solution_previews: SavedPreview[]; customer_projects: SavedProject[] };
 type SavedRequest = { id: string; request_title: string; request_description?: string; business_type?: string | null; locale?: Locale; requirements?: Record<string, string>; status: string; created_at: string; solution_proposals?: SavedProposal[] };
@@ -31,7 +31,7 @@ const copy = {
     guidedMode:"Guided intake is active. No external AI provider is configured, so your description is not sent to a model.",
     modelMode:"AI-assisted clarification is active using the provider you consented to.",
     generatePreview:"Generate concept preview", generatingPreview:"Generating preview…", previewBuilding:"Concept preview is being prepared.", conceptOnly:"Concept preview only — not a live application or connected integration.",
-    approve:"Approve scope and create project", approving:"Creating project…", approved:"Project created in your workspace. Payment is not activated.", approvalNeedsPreview:"Approval is available only after a current preview passes its acceptance tests.",
+    approve:"Approve scope and create project", approving:"Creating project…", approved:"Project created in your workspace. Payment is not activated.", approvalNeedsPreview:"Approval is available only after a current preview passes its acceptance tests.", approvalNeedsSandbox:"This is a concept preview only. Customer approval stays locked until an isolated sandbox preview passes server-side acceptance tests.",
     note:"No purchase or paid service is activated here. This first release saves the brief and clarifies scope; it does not yet generate a final quote or claim integrations have passed testing.",
     aiConsent:"I consent to sending this project description to the configured AI provider for analysis. If no provider is configured, the request stays in guided mode.",
     privacy:"Privacy note: do not enter real patient records, health details, passwords, payment data, or API keys.",
@@ -48,7 +48,7 @@ const copy = {
     guidedMode:"Le mode guidé est actif. Aucun fournisseur d'IA externe n'est configuré ; votre description n'est donc pas envoyée à un modèle.",
     modelMode:"La clarification assistée par IA est active avec le fournisseur auquel vous avez consenti.",
     generatePreview:"Générer un aperçu conceptuel", generatingPreview:"Génération de l'aperçu…", previewBuilding:"L'aperçu conceptuel est en préparation.", conceptOnly:"Aperçu conceptuel uniquement — application non opérationnelle et intégrations non connectées.",
-    approve:"Approuver le périmètre et créer le projet", approving:"Création du projet…", approved:"Projet créé dans votre espace. Aucun paiement n'est activé.", approvalNeedsPreview:"L'approbation nécessite un aperçu actuel dont les tests d'acceptation ont réussi.",
+    approve:"Approuver le périmètre et créer le projet", approving:"Création du projet…", approved:"Projet créé dans votre espace. Aucun paiement n'est activé.", approvalNeedsPreview:"L'approbation nécessite un aperçu actuel dont les tests d'acceptation ont réussi.", approvalNeedsSandbox:"Cet aperçu est conceptuel. L'approbation reste verrouillée jusqu'à la réussite des tests serveur dans un environnement isolé.",
     note:"Aucun achat ni service payant n'est activé ici. Cette première version enregistre le besoin et le clarifie ; elle ne génère pas encore de devis final et ne prétend pas que les intégrations ont été testées.",
     aiConsent:"J'accepte l'envoi de cette description au fournisseur d'IA configuré pour analyse. Sans fournisseur configuré, la demande reste en mode guidé.",
     privacy:"Confidentialité : n'ajoutez aucun dossier patient, détail médical, mot de passe, donnée bancaire ou clé API.",
@@ -65,7 +65,7 @@ const copy = {
     guidedMode:"وضع التوجيه الأساسي نشط. لا يوجد مزود ذكاء اصطناعي خارجي مهيأ، لذلك لا يُرسل وصفك إلى أي نموذج.",
     modelMode:"تحليل الاحتياجات بمساعدة الذكاء الاصطناعي نشط باستخدام المزود الذي وافقت عليه.",
     generatePreview:"إنشاء معاينة تصورية", generatingPreview:"جارٍ إنشاء المعاينة…", previewBuilding:"جارٍ إعداد المعاينة التصورية.", conceptOnly:"معاينة تصورية فقط؛ ليست تطبيقاً يعمل فعلياً ولا تتضمن تكاملات متصلة.",
-    approve:"أوافق على نطاق الحل وأنشئ المشروع", approving:"جارٍ إنشاء المشروع…", approved:"تم إنشاء المشروع في مساحة عملك. لم يتم تفعيل أي دفع.", approvalNeedsPreview:"تظهر الموافقة بعد نجاح اختبارات المعاينة الحالية فقط.",
+    approve:"أوافق على نطاق الحل وأنشئ المشروع", approving:"جارٍ إنشاء المشروع…", approved:"تم إنشاء المشروع في مساحة عملك. لم يتم تفعيل أي دفع.", approvalNeedsPreview:"تظهر الموافقة بعد نجاح اختبارات المعاينة الحالية فقط.", approvalNeedsSandbox:"هذه معاينة تصورية فقط. تبقى موافقة العميل مقفلة حتى تنجح اختبارات القبول على معاينة فعلية معزولة من جهة الخادم.",
     note:"لا يتم هنا شراء أي خدمة أو تفعيل أي اشتراك مدفوع. هذه النسخة الأولية تحفظ الطلب وتوضح الاحتياجات؛ ولا تقدم بعد عرض سعر نهائياً أو تدّعي نجاح اختبارات التكامل.",
     aiConsent:"أوافق على إرسال وصف المشروع إلى مزود الذكاء الاصطناعي المهيأ لتحليله. إذا لم يكن هناك مزود مهيأ، يبقى الطلب في وضع التوجيه الأساسي.",
     privacy:"تنبيه الخصوصية: لا تدخل ملفات مرضى حقيقية أو تفاصيل صحية أو كلمات مرور أو بيانات دفع أو مفاتيح API.",
@@ -364,7 +364,9 @@ export default function SolutionsPage() {
                 {generatingPreviewProposalId === proposal.id ? t.generatingPreview : t.generatePreview}
               </button>}
             {proposal.status === "selected" && preview.status === "building" && <small>{t.previewBuilding}</small>}
-            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.result === "passed" && (preview.expires_at && new Date(preview.expires_at).getTime() > Date.now()) && proposal.customer_projects.length === 0 &&
+            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.test_type !== "sandbox_acceptance" &&
+              <small role="status">{t.approvalNeedsSandbox}</small>}
+            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.result === "passed" && preview.test_report?.test_type === "sandbox_acceptance" && preview.test_report?.preview_provider === "sandbox" && (preview.expires_at && new Date(preview.expires_at).getTime() > Date.now()) && proposal.customer_projects.length === 0 &&
               <button className="primary-link" type="button" disabled={Boolean(approvingProposalId) || busy} onClick={() => approveProposal(proposal.id)}>
                 {approvingProposalId === proposal.id ? t.approving : t.approve}
               </button>}
