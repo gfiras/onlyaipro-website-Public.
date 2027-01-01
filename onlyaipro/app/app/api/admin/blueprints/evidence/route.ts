@@ -149,7 +149,7 @@ export async function PATCH(request: NextRequest) {
   const kind = clean(body.kind, 20);
   const evidenceUrl = clean(body.evidence_url, 700);
   const notes = clean(body.verification_notes, 1_200);
-  if (!validUuid(blueprintId) || !["test", "component"].includes(kind) ||
+  if (!validUuid(blueprintId) || !["test", "component", "blueprint"].includes(kind) ||
       !validHttps(evidenceUrl) || notes.length < 30) {
     return NextResponse.json({
       error: "Provide a valid blueprint_id, evidence kind, HTTPS evidence URL, and verification notes of at least 30 characters."
@@ -166,6 +166,51 @@ export async function PATCH(request: NextRequest) {
   }
 
   const now = new Date().toISOString();
+
+  if (kind === "blueprint") {
+    const [{ data: components, error: componentError }, { data: tests, error: testsError }] = await Promise.all([
+      auth.pair.admin.from("solution_blueprint_components")
+        .select("id,verification,verification_evidence_url,verified_at,verified_by,verification_notes")
+        .eq("blueprint_id", blueprintId),
+      auth.pair.admin.from("solution_blueprint_tests")
+        .select("id,status,evidence_url,tested_at,tested_by,verification_notes")
+        .eq("blueprint_id", blueprintId)
+    ]);
+    if (componentError || testsError) return NextResponse.json({ error: "Could not load blueprint verification evidence." }, { status: 502 });
+    const isFresh = (value: string | null) => Boolean(value && Number.isFinite(Date.parse(value)) &&
+      Date.parse(value) <= Date.now() && Date.now() - Date.parse(value) <= 90 * 86400000);
+    if (!components?.length || !tests?.length ||
+        components.some((item) => item.verification !== "verified" ||
+          !item.verification_evidence_url || !item.verified_by || !item.verification_notes ||
+          !isFresh(item.verified_at)) ||
+        tests.some((item) => item.status !== "passed" || !item.evidence_url ||
+          !item.tested_by || !item.verification_notes || !isFresh(item.tested_at))) {
+      return NextResponse.json({
+        error: "Blueprint approval requires at least one component and one acceptance test, all verified or passed with current evidence from the last 90 days."
+      }, { status: 409 });
+    }
+
+    const { data: approved, error: approvalError } = await auth.pair.admin.from("solution_blueprints")
+      .update({
+        status: "verified",
+        test_status: "passed",
+        last_tested_at: now,
+        verified_by: auth.userId,
+        verified_at: now,
+        verification_notes: notes,
+        verification_evidence_url: evidenceUrl,
+        updated_at: now
+      })
+      .eq("id", blueprintId)
+      .in("status", ["draft", "in_review"])
+      .select("id,slug,status,test_status,last_tested_at,verified_by,verified_at,verification_notes,verification_evidence_url")
+      .maybeSingle();
+    if (approvalError) return NextResponse.json({ error: "Could not approve the blueprint." }, { status: 502 });
+    if (!approved) return NextResponse.json({ error: "The blueprint changed state. Refresh before retrying." }, { status: 409 });
+    return NextResponse.json({ ok: true, blueprint: approved, message: "Blueprint approved using current, human-attested component and acceptance-test evidence." }, {
+      headers: { "Cache-Control": "no-store", "Vary": "Authorization" }
+    });
+  }
 
   if (kind === "test") {
     const testId = clean(body.test_id, 64);
