@@ -58,6 +58,24 @@ begin
 end
 $$;
 
+-- Malformed JSON scalar input must fail as a controlled validation error.
+do $
+declare
+  v_failed boolean := false;
+begin
+  begin
+    perform public.persist_solution_proposals(
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      '"not-an-array"'::jsonb
+    );
+  exception when sqlstate '22023' then
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'Malformed proposal payload was not rejected with a validation error'; end if;
+end
+$;
+
 -- Cross-owner calls must not expose or mutate another customer's request.
 do $$
 declare
