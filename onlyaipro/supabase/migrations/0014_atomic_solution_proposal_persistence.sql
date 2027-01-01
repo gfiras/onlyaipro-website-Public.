@@ -21,11 +21,11 @@ declare
 begin
   if p_request_id is null or p_user_id is null
      or jsonb_typeof(p_proposals) is distinct from 'array'
-     or case
+     or (case
           when jsonb_typeof(p_proposals) = 'array'
             then jsonb_array_length(p_proposals) not between 1 and 3
           else true
-        end then
+        end) then
     raise exception 'Invalid proposal persistence input' using errcode = '22023';
   end if;
 
@@ -48,11 +48,11 @@ begin
     if v_option->>'option_key' is null
        or v_option->>'option_key' not in ('starter', 'balanced', 'advanced')
        or jsonb_typeof(v_option->'lines') is distinct from 'array'
-       or case
+       or (case
             when jsonb_typeof(v_option->'lines') = 'array'
               then jsonb_array_length(v_option->'lines') < 1
             else true
-          end then
+          end) then
       raise exception 'Invalid proposal option or line items' using errcode = '22023';
     end if;
 
