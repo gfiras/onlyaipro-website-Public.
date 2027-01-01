@@ -32,6 +32,13 @@ export async function POST(request: NextRequest) {
     .select("id,request_id,user_id,title,status,cost_status")
     .eq("id", proposalId).eq("user_id", authData.user.id).maybeSingle();
   if (proposalError || !proposal) return NextResponse.json({ error: "Proposal not found." }, { status: 404 });
+  const { data: customerRequest, error: requestError } = await clients.admin.from("customer_requests")
+    .select("id,status")
+    .eq("id", proposal.request_id).eq("user_id", authData.user.id).maybeSingle();
+  if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  if (customerRequest.status !== "proposed") {
+    return NextResponse.json({ error: "This request is no longer open for option selection." }, { status: 409 });
+  }
   if (proposal.status !== "presented" || proposal.cost_status !== "verified") {
     return NextResponse.json({ error: "Only a verified proposal that has been presented can be selected." }, { status: 409 });
   }
@@ -58,13 +65,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not save your selection. The pending preview record was rolled back." }, { status: 500 });
   }
 
-  const { error: requestUpdateError } = await clients.admin.from("customer_requests")
+  const { data: lockedRequest, error: requestUpdateError } = await clients.admin.from("customer_requests")
     .update({ status: "selected", updated_at: new Date().toISOString() })
-    .eq("id", proposal.request_id).eq("user_id", authData.user.id);
-  if (requestUpdateError) {
+    .eq("id", proposal.request_id).eq("user_id", authData.user.id).eq("status", "proposed")
+    .select("id").maybeSingle();
+  if (requestUpdateError || !lockedRequest) {
     await clients.admin.from("solution_proposals").update({ status: "presented" }).eq("id", proposal.id).eq("user_id", authData.user.id);
     await clients.admin.from("solution_previews").delete().eq("id", preview.id).eq("user_id", authData.user.id);
-    return NextResponse.json({ error: "Could not update your project status. The selection was rolled back." }, { status: 500 });
+    return NextResponse.json({ error: "This request was selected elsewhere or could not be updated. The selection was rolled back." }, { status: 409 });
   }
 
   return NextResponse.json({
