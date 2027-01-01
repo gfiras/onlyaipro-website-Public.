@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 // Supply synthetic fixture IDs owned by Account A. No records are created or changed.
 const env = {
   url: process.env.SUPABASE_TEST_URL,
+  appUrl: process.env.SUPABASE_TEST_APP_URL,
   key: process.env.SUPABASE_TEST_ANON_KEY,
   emailA: process.env.SUPABASE_TEST_USER_A_EMAIL,
   passwordA: process.env.SUPABASE_TEST_USER_A_PASSWORD,
@@ -69,4 +70,46 @@ integrationTest("tenant isolation: Account B cannot read Account A proposal line
     .eq("proposal_id", env.proposalA);
   assert.ifError(error, "Authenticated line-item SELECT should be permitted");
   assert.deepEqual(items ?? [], [], "Account B must not see line items attached to Account A's proposal");
+});
+
+
+integrationTest("tenant isolation: Account B receives 404 when requesting options for Account A request", async () => {
+  const accountB = await signedInClient(env.emailB, env.passwordB);
+  const { data } = await accountB.auth.getSession();
+  const response = await fetch(new URL("/api/solutions/proposals", env.appUrl), {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${data.session.access_token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ request_id: env.requestA })
+  });
+  assert.equal(response.status, 404, "Cross-tenant proposal generation must not disclose or accept Account A request IDs");
+});
+
+integrationTest("tenant isolation: Account B receives 404 when selecting Account A proposal", async () => {
+  const accountB = await signedInClient(env.emailB, env.passwordB);
+  const { data } = await accountB.auth.getSession();
+  const response = await fetch(new URL("/api/solutions/select", env.appUrl), {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${data.session.access_token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ proposal_id: env.proposalA })
+  });
+  assert.equal(response.status, 404, "Cross-tenant proposal selection must return not found");
+});
+
+integrationTest("tenant isolation: Account B portfolio excludes Account A request and proposal IDs", async () => {
+  const accountB = await signedInClient(env.emailB, env.passwordB);
+  const { data } = await accountB.auth.getSession();
+  const response = await fetch(new URL("/api/solutions/portfolio", env.appUrl), {
+    headers: { "Authorization": `Bearer ${data.session.access_token}` }
+  });
+  assert.equal(response.status, 200, "Account B portfolio request should succeed");
+  const payload = await response.json();
+  const serialized = JSON.stringify(payload);
+  assert.equal(serialized.includes(env.requestA), false, "Account B portfolio must not contain Account A request ID");
+  assert.equal(serialized.includes(env.proposalA), false, "Account B portfolio must not contain Account A proposal ID");
 });
