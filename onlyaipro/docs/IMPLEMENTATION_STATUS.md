@@ -1,6 +1,6 @@
 # OnlyAiPro implementation status
 
-Last reviewed: 2027-01-01 (CI run #330; PR head `7376f2e8`)
+Last reviewed: 2027-01-01 (CI run #336; PR head `8154cb49`)
 
 ## Existing discovery foundation
 - Dedicated Supabase project `onlyaipro` in Frankfurt, isolated from other projects.
@@ -135,3 +135,15 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - PR #14 remains open, not merged, and was reported mergeable at this checkpoint. No production deployment, payment activation, paid provider setup or purchase was performed.
 - The current Supabase security issue check reports one warning: leaked-password protection is disabled. This is an Auth project setting; it was not changed during this work. Enable and verify it through the Supabase Auth security settings before production release.
 - The live Solution Studio tables have no customer records, proposals, previews or projects yet. The blueprint library, verified integration registry and approved service price book are also empty, so quote generation must continue to refuse unsupported proposals.
+
+
+## Latest bounded-input and provider-response hardening (2027-01-01)
+- The intake POST handler now validates that the bounded JSON payload is an object before reading its fields. This resolves the TypeScript failure introduced when the intake route switched to the shared bounded-body parser.
+- The shared JSON reader now accepts either a Request or Response body through its structural headers/body interface, so it can safely parse both inbound API payloads and external provider responses.
+- External AI provider responses are now capped at 32 KiB and parsed with the same bounded UTF-8 JSON reader. Oversized, malformed or invalid UTF-8 provider responses fall back to deterministic guided intake.
+- Added tests for valid and oversized Response bodies. Existing request tests continue to cover malformed JSON, invalid UTF-8, oversized streamed bodies and declared Content-Length.
+- CI run #336 (53174380944) passed on PR head 8154cb492438a9dcb21a82d5086232b017ab912e: lint, TypeScript, unit tests, npm audit, Next.js build, Cloudflare Worker bundle, Wrangler validation, Playwright E2E, and disposable PostgreSQL migration/transaction smoke tests all passed.
+- Hosted Supabase migration history currently ends at proposal_request_owner_integrity (migration 0012). Branch migrations 0013 (foreign-key indexes) and 0014 (atomic proposal persistence/selection RPCs) remain unapplied to hosted Supabase; CI validates them only against disposable PostgreSQL.
+- The read-only tenant-isolation integration harness remains environment-gated and skipped until two disposable synthetic accounts, fixture IDs and a non-production app URL are supplied. Do not count this as a completed live HTTP tenant-isolation acceptance test.
+- Supabase Auth still reports leaked-password protection disabled. No Auth configuration or billing change was made.
+- PR #14 remains open and unmerged. No production deployment, DNS change, paid provider activation, payment activation or purchase was performed.
