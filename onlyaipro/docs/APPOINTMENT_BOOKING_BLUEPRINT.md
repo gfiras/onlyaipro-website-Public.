@@ -80,7 +80,7 @@ Desk research, a documentation link, or a manually entered URL is not itself pro
 | Cross-tenant access | Another customer cannot read or mutate this business's booking data |
 | Data minimization | No health notes, payment-card data, or unnecessary fields are stored |
 
-## 7. Delivery phases
+## 7. Local mock adapter (implemented; non-production)\n\nThe application now has `app/lib/appointment-booking/in-memory-adapter.ts` and `app/tests/appointment-booking-adapter.test.mjs`. The adapter is deterministic, in-memory, and intended only for unit tests/concept demonstrations. It exercises UTC interval overlap, candidate-slot filtering, idempotency-key replay protection, cancellation, input validation, and IANA time-zone validation. It has no network client, OAuth, persistence, calendar provider, notification sender, or real booking capability. Its `confirmed` status is local mock state only and must never be presented to customers as an actual provider-confirmed appointment.\n\n## 8. Delivery phases
 
 1. **Catalog preparation:** add provider candidates as unverified/draft records only after the underlying catalog tool records and official metadata have been reviewed.
 2. **Non-production adapter:** implement the interface and mocked tests without production OAuth credentials.
@@ -88,12 +88,12 @@ Desk research, a documentation link, or a manually entered URL is not itself pro
 4. **Customer pilot:** require explicit customer OAuth consent, written scope, confirmed pricing, retention policy, and operational support plan.
 5. **Production readiness:** security review, monitoring, incident handling, backups, and a separately approved deployment.
 
-## 8. Current blockers and explicit non-claims
+## 9. Current blockers and explicit non-claims
 
 - The production `tool_integrations` registry currently contains **zero** records.
 - The current catalog contains 13 published/verified AI-tool records, but no dedicated calendar/booking provider record was confirmed in the read-only catalog review.
 - The appointment-booking blueprint remains `draft` / `untested`, with no verified components, tests, rates, or delivery estimate.
-- No provider account, OAuth application, secret, or sandbox connection has been created for this work.
+- No provider account, OAuth application, secret, or sandbox connection has been created for this work.\n- The local mock adapter does not resolve production concurrency across processes or workers and is not a substitute for a transactional database constraint or provider-side availability recheck.
 - This document does not authorize production database writes, provider sign-up, paid activation, customer booking, or public deployment.
 
 Until the blockers are cleared, OnlyAiPro may show a clearly labelled concept preview only. It must not offer a real booking service, quote a confirmed delivery date, or represent any provider as integrated.
