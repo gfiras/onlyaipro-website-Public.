@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
+import { getClarifyingQuestions } from "@/lib/solution-architect";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -13,8 +14,8 @@ const authClient = url && key
 type Locale = "en" | "fr" | "ar";
 type SavedPreview = { id: string; status: string; preview_url: string | null; limitations: string[]; updated_at: string };
 type SavedProject = { id: string; project_name: string; status: string; updated_at: string };
-type SavedProposal = { id: string; option_key: string; title: string; status: string; cost_status: string; currency: string; total_setup_amount: number | null; recurring_monthly_amount: number | null; annual_billed_total: number | null; proposal_line_items: ProposalLine[]; solution_previews: SavedPreview[]; customer_projects: SavedProject[] };
-type SavedRequest = { id: string; request_title: string; status: string; created_at: string; solution_proposals?: SavedProposal[] };
+type SavedProposal = { id: string; option_key: string; title: string; summary: string; status: string; cost_status: string; currency: string; estimated_days_min: number | null; estimated_days_max: number | null; total_setup_amount: number | null; recurring_monthly_amount: number | null; annual_billed_total: number | null; proposal_line_items: ProposalLine[]; solution_previews: SavedPreview[]; customer_projects: SavedProject[] };
+type SavedRequest = { id: string; request_title: string; request_description?: string; business_type?: string | null; locale?: Locale; requirements?: Record<string, string>; status: string; created_at: string; solution_proposals?: SavedProposal[] };
 type ProposalLine = { id: string; line_type: string; title: string; provider_name: string | null; amount: number | null; currency: string; billing_interval: string; verification: string; source_url: string | null };
 type Proposal = { id: string; option_key: string; title: string; summary: string; estimated_days_min: number; estimated_days_max: number; currency: string; total_setup_amount: number; recurring_monthly_amount: number; annual_billed_total: number; status: string; lines: ProposalLine[] };
 type IntakeResult = { request: { id: string; request_title: string; status: string; created_at: string }; questions: string[]; agent_mode: "model_assisted" | "guided_intake"; notice: string };
@@ -167,6 +168,42 @@ export default function SolutionsPage() {
     } finally { setBusy(false); }
   }
 
+  function openSavedRequest(item: SavedRequest) {
+    const savedLocale = item.locale && ["en", "fr", "ar"].includes(item.locale) ? item.locale : locale;
+    const existingAnswers = item.requirements && typeof item.requirements === "object" ? item.requirements : {};
+    const restoredProposals: Proposal[] = (item.solution_proposals ?? []).map((proposal) => ({
+      id: proposal.id,
+      option_key: proposal.option_key,
+      title: proposal.title,
+      summary: proposal.summary,
+      estimated_days_min: proposal.estimated_days_min ?? 0,
+      estimated_days_max: proposal.estimated_days_max ?? 0,
+      currency: proposal.currency,
+      total_setup_amount: proposal.total_setup_amount ?? 0,
+      recurring_monthly_amount: proposal.recurring_monthly_amount ?? 0,
+      annual_billed_total: proposal.annual_billed_total ?? 0,
+      status: proposal.status,
+      lines: proposal.proposal_line_items
+    }));
+    setLocale(savedLocale);
+    setRequestId(item.id);
+    setTitle(item.request_title);
+    setBusinessType(item.business_type ?? "");
+    setDescription(item.request_description ?? "");
+    setAnswers(existingAnswers);
+    setQuestions(restoredProposals.length > 0 ? [] : Object.keys(existingAnswers).length > 0
+      ? Object.keys(existingAnswers)
+      : getClarifyingQuestions({
+          description: item.request_description ?? "",
+          businessType: item.business_type ?? "",
+          locale: savedLocale
+        }));
+    setProposals(restoredProposals);
+    setSelectedProposalId(restoredProposals.find((proposal) => proposal.status === "selected")?.id ?? "");
+    setProposalMessage("");
+    setMessage("");
+  }
+
   async function generateProposals() {
     if (!session || !requestId) return;
     setBusy(true); setProposalMessage("");
@@ -240,7 +277,7 @@ export default function SolutionsPage() {
     {questions.length > 0 && <section className="detail-panel solution-panel">
       <h2>{locale === "ar" ? "الخطوة التالية: البحث عن حلول موثّقة" : locale === "fr" ? "Étape suivante : rechercher des solutions vérifiées" : "Next: find verified solution options"}</h2>
       <p>{locale === "ar" ? "بعد حفظ إجاباتك، يفحص المحرك مكتبة الحلول التي اجتازت الاختبار والأسعار الموثّقة. إذا لم يجد حلاً صالحاً، لن يخترع سعراً أو موعداً." : locale === "fr" ? "Après l'enregistrement, le moteur vérifie les solutions testées et les prix documentés. S'il ne trouve aucune option fiable, il n'invente ni prix ni délai." : "After saving your answers, the engine checks the tested solution library and verified prices. If no eligible option exists, it will not invent a price or delivery date."}</p>
-      <button className="primary-link" type="button" disabled={busy} onClick={generateProposals}>{busy ? t.saving : (locale === "ar" ? "اعرض الحلول المتاحة" : locale === "fr" ? "Afficher les solutions disponibles" : "Find available solutions")}</button>
+      <button className="primary-link" type="button" disabled={busy || proposals.length > 0} onClick={generateProposals}>{busy ? t.saving : proposals.length > 0 ? (locale === "ar" ? "العروض محفوظة أدناه" : locale === "fr" ? "Options déjà enregistrées ci-dessous" : "Options already saved below") : (locale === "ar" ? "اعرض الحلول المتاحة" : locale === "fr" ? "Afficher les solutions disponibles" : "Find available solutions")}</button>
       {proposalMessage && <p role="status" className="admin-message">{proposalMessage}</p>}
       {proposals.map((proposal) => <article className="solution-option" key={proposal.id}>
         <div className="admin-row"><span className="kicker">{proposal.option_key.toUpperCase()}</span><strong>{proposal.estimated_days_min}–{proposal.estimated_days_max} {locale === "ar" ? "أيام" : locale === "fr" ? "jours" : "days"}</strong></div>
@@ -258,6 +295,7 @@ export default function SolutionsPage() {
       <h2>{t.saved}</h2>
       {saved.length ? saved.map((item) => <article className="solution-history" key={item.id}>
         <div className="data-row"><strong>{item.request_title}</strong><small>{item.status}</small></div>
+        <button className="solution-switch" type="button" onClick={() => openSavedRequest(item)}>{locale === "ar" ? "فتح الطلب ومتابعته" : locale === "fr" ? "Ouvrir et reprendre la demande" : "Open and resume request"}</button>
         {(item.solution_proposals ?? []).map((proposal) => <div className="solution-history-proposal" key={proposal.id}>
           <div className="data-row"><span>{proposal.title}<small>{proposal.option_key.toUpperCase()} · {proposal.status} · {proposal.cost_status}</small></span>
             <strong>{proposal.total_setup_amount === null ? "—" : `${proposal.total_setup_amount} ${proposal.currency}`}</strong></div>
