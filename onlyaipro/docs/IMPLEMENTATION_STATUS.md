@@ -1,6 +1,6 @@
 # OnlyAiPro implementation status
 
-Last reviewed: 2027-01-01 (CI run #290)
+Last reviewed: 2027-01-01 (CI run #302; PR head `5c2bd33`)
 
 ## Existing discovery foundation
 - Dedicated Supabase project `onlyaipro` in Frankfurt, isolated from other projects.
@@ -50,11 +50,10 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Added a read-only two-account integration harness covering RLS visibility, proposal line-item isolation, cross-tenant proposal-generation/selection HTTP 404 responses, and portfolio response isolation. It remains unexecuted until disposable test accounts, synthetic fixture IDs and a non-production app URL are supplied.
 
 ## Verification status
-- Latest CI run `53142108643` (run #299) on code head `a7fd5cae8615663c15e6ab92e34cd330ed9995cd` completed successfully. All steps in the build job passed.
+- Latest CI run `53142425160` (run #302) on PR head `5c2bd33fa4e75bd3c7c33ab7e2afc90639d90270` completed successfully. All build-job steps passed, including lint, typecheck, unit tests, dependency audit, Next.js build, Cloudflare bundle validation, and Playwright E2E.
 - Passed: npm ci, lint, typecheck, unit tests, dependency advisories, npm audit, Next.js build, Cloudflare Workers bundle, Wrangler package validation, Playwright Chromium setup and browser E2E.
 - Unit tests reported 17 passed, 0 failed and 6 skipped. The skips include environment-dependent integration checks; they must not be represented as passed tenant-isolation tests. Playwright E2E reported 8 passed, including Arabic/French Solution Studio direction and the unauthenticated consent boundary.
-- Playwright reported 6 passed.
-- PR #14 remains open, not merged, and mergeable at the last check. It contains 103 commits and 24 changed files.
+- PR #14 remains open, not merged, and mergeable at the latest check. It contains 119 commits and 25 changed files.
 - Proposal options cannot currently be generated because the verified solution blueprint library and OnlyAiPro service price book are intentionally empty. The engine returns `needs_research` rather than inventing costs or dates.
 
 ## Release and spending boundaries
@@ -76,13 +75,13 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Migration `proposal_request_owner_integrity` was applied after explicit approval. The migration ledger now includes version `20270101125104`.
 - Post-apply verification confirms the validated unique constraint `customer_requests_id_user_id_key` on `(id, user_id)` and validated composite FK `solution_proposals_request_owner_fkey` on `(request_id, user_id)` referencing the matching customer request owner.
 - The migration preflight found no null or duplicate request keys, orphan proposals, or proposal/request owner mismatches.
-- CI run #299 is the latest green check for the code changes; subsequent commits only updated documentation.
+- CI run #302 is the latest green check for the current PR head, including the latest documentation commits.
 - The AI provider request now rejects HTTP redirects to avoid forwarding configured credentials to a redirected destination; a unit test asserts this behavior.
 - The Supabase security advisor still reports leaked-password protection disabled. This auth setting has not been changed.
 
 
 ## Current execution boundary and next acceptance work
-- CI run #290 is green on the current PR head. This validates build/test automation only; it does not substitute for a live two-account tenant-isolation acceptance run.
+- CI run #302 is green on the current PR head. This validates build/test automation only; it does not substitute for a live two-account tenant-isolation acceptance run.
 - Supabase has no development branches. A Supabase branch quote was returned as USD 0.01344 per hour; no branch was created because a separate explicit acceptance of this recurring cost has not been received.
 - Migration 0012 is applied and its unique/composite foreign-key constraints are validated. A deliberately mismatched-owner insert has not been attempted against the live database; validate this only in an isolated test database or rolled-back fixture transaction.
 - The live Supabase auth advisor warning for leaked-password protection remains unresolved. Do not claim this setting is enabled.
