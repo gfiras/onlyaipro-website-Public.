@@ -5,6 +5,7 @@ on:
       - "onlyaipro/app/**"
       - "onlyaipro/supabase/**"
       - "onlyaipro/tests/**"
+      - "onlyaipro/docs/**"
       - ".github/workflows/onlyaipro-ci.yml"
       - ".github/workflows/onlyaipro-workers-deploy.yml"
   push:
