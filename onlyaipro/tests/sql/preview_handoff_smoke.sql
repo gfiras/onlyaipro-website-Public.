@@ -62,6 +62,13 @@ begin
   end if;
   if not exists (
     select 1 from pg_constraint
+    where conname = 'solution_blueprints_verified_audit_check'
+      and convalidated
+  ) then
+    raise exception 'Blueprint approval audit constraint is missing or unvalidated';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
     where conname = 'solution_blueprint_tests_pass_requires_audit'
       and convalidated
   ) then
@@ -93,6 +100,24 @@ insert into public.solution_blueprints (
   'draft',
   'untested'
 );
+
+-- A blueprint cannot be marked verified without a full audit trail.
+do $
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    update public.solution_blueprints
+    set status = 'verified', test_status = 'passed', last_tested_at = now()
+    where id = '99999999-9999-4999-8999-999999999991';
+  exception when check_violation then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Blueprint was marked verified without administrator evidence';
+  end if;
+end
+$;
 
 insert into public.solution_blueprint_tests (
   id, blueprint_id, test_name, expected_result, status
