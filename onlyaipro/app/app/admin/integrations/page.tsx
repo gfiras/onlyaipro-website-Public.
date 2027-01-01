@@ -20,6 +20,7 @@ type Integration = {
   status: string;
   docs_url: string;
   test_evidence_url: string | null;
+  last_tested_at: string | null;
   verified_by: string | null;
   verified_at: string | null;
   verification_notes: string | null;
@@ -44,6 +45,7 @@ export default function AdminIntegrationsPage() {
   const [message, setMessage] = useState("");
   const [verificationEvidence, setVerificationEvidence] = useState<Record<string, string>>({});
   const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
+  const [verificationTestDates, setVerificationTestDates] = useState<Record<string, string>>({});
 
   const isAdmin = session?.user.app_metadata?.role === "admin";
 
@@ -82,8 +84,9 @@ export default function AdminIntegrationsPage() {
     if (!session) return;
     const evidenceUrl = verificationEvidence[integrationId]?.trim() ?? "";
     const notes = verificationNotes[integrationId]?.trim() ?? "";
-    if (!evidenceUrl.startsWith("https://") || notes.length < 30) {
-      setMessage("Add an HTTPS test-evidence link and test notes of at least 30 characters.");
+    const testedAt = verificationTestDates[integrationId] ?? "";
+    if (!evidenceUrl.startsWith("https://") || !testedAt || notes.length < 30) {
+      setMessage("Add an HTTPS test-evidence link, the date the test was actually performed, and test notes of at least 30 characters.");
       return;
     }
     setBusy(true);
@@ -98,6 +101,7 @@ export default function AdminIntegrationsPage() {
         body: JSON.stringify({
           integration_id: integrationId,
           test_evidence_url: evidenceUrl,
+          last_tested_at: testedAt,
           verification_notes: notes
         })
       });
@@ -168,7 +172,7 @@ export default function AdminIntegrationsPage() {
       <h1>Verified integration registry</h1>
       <p className="lead">
         Add candidate integrations as drafts. A documentation link is not proof of a working
-        integration; only separately tested integrations with evidence may be verified.
+        integration; only separately tested integrations with evidence may be verified. Verification records a manual evidence review and does not automatically call the provider API.
       </p>
       {!session ? (
         <section className="detail-panel">
@@ -250,6 +254,7 @@ export default function AdminIntegrationsPage() {
                   {integration.status === "verified" ? (
                     <>
                       <small>Verified {integration.verified_at ? new Date(integration.verified_at).toLocaleString() : ""}</small>
+                      <small>Test performed {integration.last_tested_at ? new Date(integration.last_tested_at).toLocaleDateString() : "date not recorded"}</small>
                       {integration.test_evidence_url && <a href={integration.test_evidence_url} target="_blank" rel="noreferrer">Test evidence</a>}
                       {integration.verification_notes && <small>{integration.verification_notes}</small>}
                     </>
@@ -266,6 +271,17 @@ export default function AdminIntegrationsPage() {
                         />
                       </label>
                       <label>
+                        Date the integration was actually tested (last 90 days)
+                        <input
+                          type="date"
+                          required
+                          max={new Date().toISOString().slice(0, 10)}
+                          min={new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}
+                          value={verificationTestDates[integration.id] ?? ""}
+                          onChange={(event) => setVerificationTestDates((current) => ({ ...current, [integration.id]: event.target.value }))}
+                        />
+                      </label>
+                      <label>
                         Test notes (minimum 30 characters)
                         <textarea
                           minLength={30}
@@ -276,7 +292,7 @@ export default function AdminIntegrationsPage() {
                       </label>
                       <button
                         type="button"
-                        disabled={busy || !verificationEvidence[integration.id]?.trim().startsWith("https://") || (verificationNotes[integration.id]?.trim().length ?? 0) < 30}
+                        disabled={busy || !verificationEvidence[integration.id]?.trim().startsWith("https://") || !verificationTestDates[integration.id] || (verificationNotes[integration.id]?.trim().length ?? 0) < 30}
                         onClick={() => verifyIntegration(integration.id)}
                       >
                         {busy ? "Saving…" : "Verify tested integration"}

@@ -2,6 +2,7 @@ import { getBearerToken } from "@/lib/auth-header";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { readBoundedJson } from "@/lib/request-body";
+import { parseRecentIntegrationTestDate } from "@/lib/integration-verification";
 
 const integrationTypes = new Set(["native_api", "native_app", "webhook", "automation_platform", "manual"]);
 const authMethods = new Set(["api_key", "oauth2", "webhook_secret", "none", "manual"]);
@@ -157,11 +158,13 @@ export async function PATCH(request: NextRequest) {
   const integrationId = clean(body.integration_id, 64);
   const evidenceUrl = clean(body.test_evidence_url, 700);
   const verificationNotes = clean(body.verification_notes, 1_200);
+  const lastTestedAt = parseRecentIntegrationTestDate(body.last_tested_at);
   if (!/^[0-9a-f-]{36}$/i.test(integrationId) ||
       !validHttps(evidenceUrl) ||
+      !lastTestedAt ||
       verificationNotes.length < 30) {
     return NextResponse.json({
-      error: "Provide a valid integration_id, HTTPS test-evidence URL, and test notes of at least 30 characters."
+      error: "Provide a valid integration_id, HTTPS evidence URL, a real test date within the last 90 days, and test notes of at least 30 characters."
     }, { status: 400 });
   }
 
@@ -187,7 +190,7 @@ export async function PATCH(request: NextRequest) {
   const { data, error } = await auth.pair.admin.from("tool_integrations")
     .update({
       status: "verified",
-      last_tested_at: now,
+      last_tested_at: lastTestedAt,
       test_evidence_url: evidenceUrl,
       verified_by: auth.userId,
       verified_at: now,
