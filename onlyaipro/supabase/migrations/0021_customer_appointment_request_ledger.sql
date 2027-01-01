@@ -25,6 +25,7 @@ create table public.customer_appointments (
   ends_at timestamptz not null,
   status text not null default 'requested'
     check (status in ('requested','confirmed','cancelled')),
+  booking_consent_at timestamptz not null default now(),
   idempotency_key text not null check (idempotency_key ~ '^[A-Za-z0-9._:-]{8,128}$'),
   provider_reference text,
   created_at timestamptz not null default now(),
