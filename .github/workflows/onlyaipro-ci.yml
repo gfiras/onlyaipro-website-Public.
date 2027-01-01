@@ -6,6 +6,7 @@ on:
       - "onlyaipro/supabase/**"
       - "onlyaipro/tests/**"
       - ".github/workflows/onlyaipro-ci.yml"
+      - ".github/workflows/onlyaipro-workers-deploy.yml"
   push:
     branches: ["main", "feature/onlyaipro-discovery-foundation", "onlyaipro-release-candidate"]
     paths:
@@ -13,6 +14,7 @@ on:
       - "onlyaipro/supabase/**"
       - "onlyaipro/tests/**"
       - ".github/workflows/onlyaipro-ci.yml"
+      - ".github/workflows/onlyaipro-workers-deploy.yml"
 permissions:
   contents: write
 jobs:
