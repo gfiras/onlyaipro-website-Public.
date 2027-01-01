@@ -1,11 +1,8 @@
 name: OnlyAiPro production deploy
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "onlyaipro/app/**"
-      - ".github/workflows/onlyaipro-workers-deploy.yml"
+  # Production deployment is deliberately manual. Merging code must never
+  # publish the site without a separate, explicit deployment approval.
   workflow_dispatch:
 
 permissions:
