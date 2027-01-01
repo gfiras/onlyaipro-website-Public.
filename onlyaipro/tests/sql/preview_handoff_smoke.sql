@@ -336,7 +336,7 @@ end
 $$;
 
 -- A structural concept preview is not sufficient to authorize customer handoff.
-do $
+do $concept_check$
 declare
   v_rejected boolean := false;
 begin
@@ -355,7 +355,7 @@ begin
     raise exception 'Concept-only approval created a customer project';
   end if;
 end
-$;
+$concept_check$;
 
 -- Only a real sandbox acceptance report may authorize customer handoff.
 update public.solution_previews
@@ -420,7 +420,7 @@ end
 $$;
 
 -- Service-only execution boundary for the approval RPC.
-do $
+do $privilege_check$
 begin
   if exists (
     select 1 from pg_proc
@@ -439,7 +439,7 @@ begin
     raise exception 'service_role is missing approval RPC execute privilege';
   end if;
 end
-$$;
+$privilege_check$;
 
 
 rollback;
