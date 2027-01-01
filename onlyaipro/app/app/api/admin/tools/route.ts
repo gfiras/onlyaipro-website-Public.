@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/auth-header";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Admin service is not configured." }, { status: 503 });
   }
 
-  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = getBearerToken(request.headers.get("authorization"));
   if (!token) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const authClient = createClient(url, publishableKey, {

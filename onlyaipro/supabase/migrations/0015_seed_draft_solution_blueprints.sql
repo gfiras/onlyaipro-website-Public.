@@ -55,7 +55,7 @@ translation_seed(slug, locale, title, summary) as (
 insert into public.solution_blueprint_translations (blueprint_id, locale, title, summary)
 select b.id, t.locale, t.title, t.summary
 from translation_seed t
-join public.solution_blueprints b on b.slug = t.slug
+join inserted b on b.slug = t.slug
 on conflict (blueprint_id, locale) do update set
   title = excluded.title,
   summary = excluded.summary;

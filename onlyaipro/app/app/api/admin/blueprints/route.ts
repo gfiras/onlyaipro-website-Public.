@@ -1,3 +1,4 @@
+import { getBearerToken } from "@/lib/auth-header";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { readBoundedJson } from "@/lib/request-body";
@@ -26,7 +27,7 @@ function clients() {
 async function authorizedAdmin(request: NextRequest) {
   const pair = clients();
   if (!pair) return { error: "Blueprint administration is not configured.", status: 503 as const };
-  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = getBearerToken(request.headers.get("authorization"));
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const { data, error } = await pair.auth.auth.getUser(token);
   if (error || !data.user) return { error: "Invalid session.", status: 401 as const };
