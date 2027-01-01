@@ -1,5 +1,5 @@
--- Assert that migration 0013 creates all eight indexes required by the
--- current hosted Supabase unindexed-foreign-key findings.
+-- Assert that corrective migration 0018 creates all eight indexes required by
+-- the current hosted Supabase unindexed-foreign-key findings.
 DO $$
 DECLARE
   expected record;
