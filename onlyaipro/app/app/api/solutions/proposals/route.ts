@@ -213,43 +213,15 @@ export async function POST(request: NextRequest) {
     }, { headers: { "Cache-Control": "no-store" } });
   }
 
-  const proposals = [];
-  for (const option of selected) {
+  const proposalInputs = selected.flatMap((option) => {
     const quote = getQuoteReadiness(option.candidate).quote;
-    if (!quote) continue;
+    if (!quote) return [];
     const toolIds = option.components.map((component) => {
       const tool = asRows(component.tools as Record<string, unknown> | Record<string, unknown>[] | null)[0];
       return String(tool?.id ?? "");
-    }).filter(Boolean);
-    const tier = option.tier;
-    const { data: proposal, error: proposalError } = await auth.pair.admin.from("solution_proposals")
-      .upsert({
-        request_id: customerRequest.id,
-        user_id: auth.user.id,
-        option_key: tier,
-        title: option.title,
-        summary: option.summary,
-        scope: option.components.map((component) => ({ role: component.component_role, integration_method: component.integration_method })),
-        tool_ids: toolIds,
-        estimated_days_min: option.candidate.estimatedDaysMin,
-        estimated_days_max: option.candidate.estimatedDaysMax,
-        currency: quote.currency,
-        total_setup_amount: null,
-        recurring_monthly_amount: null,
-        annual_billed_total: null,
-        cost_status: "needs_verification",
-        assumptions: ["All prices are based on current verified source records.", "Vendor subscriptions are billed separately by the respective providers.", "Monthly recurring amount is a comparison equivalent; vendor billing intervals are shown on each line item."],
-        exclusions: ["No vendor account is purchased or activated by this proposal.", "No production deployment occurs before explicit customer approval."],
-        status: "draft"
-      }, { onConflict: "request_id,option_key" })
-      .select("id,option_key,title,summary,estimated_days_min,estimated_days_max,currency,total_setup_amount,recurring_monthly_amount,cost_status,status")
-      .single();
-    if (proposalError || !proposal) continue;
-
-    const { error: deleteLinesError } = await auth.pair.admin.from("proposal_line_items").delete().eq("proposal_id", proposal.id);
-    if (deleteLinesError) continue;
-    const lineItems = quote.lines.map((line, index) => ({
-      proposal_id: proposal.id,
+    });
+    if (toolIds.some((id) => !id)) return [];
+    const lines = quote.lines.map((line, index) => ({
       tool_id: index < option.candidate.costs.length ? toolIds[index] : null,
       line_type: index < option.candidate.costs.length ? "third_party_tool" : "setup",
       title: line.name,
@@ -260,39 +232,64 @@ export async function POST(request: NextRequest) {
       verification: "verified",
       source_url: line.sourceUrl
     }));
-    const { data: savedLines, error: linesError } = await auth.pair.admin.from("proposal_line_items")
-      .insert(lineItems).select("id,line_type,title,provider_name,amount,currency,billing_interval,verification,source_url");
-    if (linesError) continue;
-    const { error: presentError } = await auth.pair.admin.from("solution_proposals")
-      .update({
-        total_setup_amount: quote.oneTimeTotal,
-        recurring_monthly_amount: quote.monthlyTotal,
-        annual_billed_total: quote.annualOnlyCosts,
-        cost_status: "verified",
-        status: "presented"
-      }).eq("id", proposal.id).eq("user_id", auth.user.id);
-    if (presentError) continue;
-    proposals.push({ ...proposal, total_setup_amount: quote.oneTimeTotal, recurring_monthly_amount: quote.monthlyTotal, annual_billed_total: quote.annualOnlyCosts, cost_status: "verified", status: "presented", lines: savedLines ?? [] });
+    return [{
+      option_key: option.tier,
+      title: option.title,
+      summary: option.summary,
+      scope: option.components.map((component) => ({ role: component.component_role, integration_method: component.integration_method })),
+      tool_ids: toolIds,
+      estimated_days_min: option.candidate.estimatedDaysMin,
+      estimated_days_max: option.candidate.estimatedDaysMax,
+      currency: quote.currency,
+      total_setup_amount: quote.oneTimeTotal,
+      recurring_monthly_amount: quote.monthlyTotal,
+      annual_billed_total: quote.annualOnlyCosts,
+      assumptions: [
+        "All prices are based on current verified source records.",
+        "Vendor subscriptions are billed separately by the respective providers.",
+        "Monthly recurring amount is a comparison equivalent; vendor billing intervals are shown on each line item."
+      ],
+      exclusions: [
+        "No vendor account is purchased or activated by this proposal.",
+        "No production deployment occurs before explicit customer approval."
+      ],
+      lines
+    }];
+  });
+
+  if (!proposalInputs.length) {
+    return NextResponse.json({
+      status: "needs_research",
+      proposals: [],
+      message: "A verified quote could not be assembled. No price or delivery promise has been invented."
+    }, { headers: { "Cache-Control": "no-store" } });
   }
 
-  if (proposals.length) {
-    const { data: transitionedRequest, error: transitionError } = await auth.pair.admin.from("customer_requests")
-      .update({ status: "proposed", updated_at: new Date().toISOString() })
-      .eq("id", customerRequest.id).eq("user_id", auth.user.id)
-      .in("status", ["intake", "clarifying"])
-      .select("id").maybeSingle();
-    if (transitionError) {
-      return NextResponse.json({ error: "Options were assembled, but the request state could not be finalized. Refresh the workspace before continuing." }, { status: 502 });
-    }
-    if (!transitionedRequest) {
-      return NextResponse.json({ error: "The request changed state while options were being assembled. Refresh the workspace before continuing." }, { status: 409 });
-    }
+  // One database function persists every proposal, its line items, and the
+  // request lifecycle transition in a single transaction. A failure rolls
+  // back the complete operation instead of leaving partial quotes behind.
+  const { data: persisted, error: persistError } = await auth.pair.admin.rpc("persist_solution_proposals", {
+    p_request_id: customerRequest.id,
+    p_user_id: auth.user.id,
+    p_proposals: proposalInputs
+  });
+  if (persistError || !persisted || typeof persisted !== "object") {
+    return NextResponse.json({
+      error: "Could not save the complete set of solution options. No partial quote was presented; please refresh and try again."
+    }, { status: 502 });
   }
+
+  const result = persisted as { status?: string; proposals?: unknown[] };
+  const proposals = Array.isArray(result.proposals) ? result.proposals : [];
+  if (result.status !== "proposed" || proposals.length === 0) {
+    return NextResponse.json({
+      error: "The request could not be finalized. Refresh the workspace before continuing."
+    }, { status: 409 });
+  }
+
   return NextResponse.json({
-    status: proposals.length ? "proposed" : "needs_research",
+    status: "proposed",
     proposals,
-    message: proposals.length
-      ? "These options passed the current blueprint, test, integration, price-source and service-rate checks. Review the assumptions and limitations before choosing."
-      : "A verified quote could not be assembled. No price or delivery promise has been invented."
+    message: "These options passed the current blueprint, test, integration, price-source and service-rate checks. Review the assumptions and limitations before choosing."
   }, { headers: { "Cache-Control": "no-store" } });
 }
