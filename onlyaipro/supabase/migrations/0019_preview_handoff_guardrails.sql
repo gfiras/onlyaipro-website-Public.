@@ -183,7 +183,7 @@ begin
      or jsonb_typeof(v_preview.test_report) <> 'object'
      or v_preview.test_report ->> 'result' <> 'passed'
      or v_preview.test_report ->> 'preview_provider' is distinct from v_preview.preview_provider
-     or coalesce(v_preview.test_report ->> 'test_type', '') not in ('concept_preview_render','sandbox_acceptance')
+     or coalesce(v_preview.test_report ->> 'test_type', '') not in ('concept_preview_structure','sandbox_acceptance')
      or v_preview.preview_url is null
      or v_preview.expires_at is null
      or v_preview.expires_at <= now() then
