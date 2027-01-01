@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { readBoundedJson } from "@/lib/request-body";
 import { generateClarificationQuestions } from "@/lib/ai-provider";
 import { canEditRequestRequirements, hasPotentialSensitiveData, type Locale } from "@/lib/solution-architect";
 
@@ -33,41 +34,11 @@ async function authorizedUser(request: NextRequest) {
   return { pair, user: data.user };
 }
 
-async function readBody(request: NextRequest) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 12_000) return null;
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > 12_000) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    const body: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return isRecord(body) ? body : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function POST(request: NextRequest) {
   const auth = await authorizedUser(request);
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  const body = await readBody(request);
+  const body = await readBoundedJson(request, 12_000);
   if (!body) return NextResponse.json({ error: "Invalid or oversized request." }, { status: 400 });
 
   const title = clean(body.title, 160);
@@ -122,8 +93,8 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const auth = await authorizedUser(request);
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  const body = await readBody(request);
-  if (!body || !isRecord(body.answers)) return NextResponse.json({ error: "Provide an answer for each clarification question." }, { status: 400 });
+  const body = await readBoundedJson(request, 12_000);
+  if (!body || !isRecord(body) || !isRecord(body.answers)) return NextResponse.json({ error: "Provide an answer for each clarification question." }, { status: 400 });
 
   const requestId = clean(body.request_id, 64);
   const answers: Record<string, string> = {};
