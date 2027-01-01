@@ -2,6 +2,17 @@
 -- Non-production migration proposal: do not apply to hosted Supabase without approval.
 -- This ledger records requests only; it does not assert that an external calendar confirmed them.
 
+create or replace function public.is_valid_iana_timezone(p_timezone text)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $
+  select exists (
+    select 1 from pg_catalog.pg_timezone_names tz where tz.name = p_timezone
+  );
+$;
+
 create table public.customer_appointments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -20,9 +31,7 @@ create table public.customer_appointments (
   updated_at timestamptz not null default now(),
   cancelled_at timestamptz,
   constraint customer_appointments_valid_interval check (ends_at > starts_at),
-  constraint customer_appointments_valid_timezone check (
-    exists (select 1 from pg_catalog.pg_timezone_names tz where tz.name = business_time_zone)
-  ),
+  constraint customer_appointments_valid_timezone check (public.is_valid_iana_timezone(business_time_zone)),
   constraint customer_appointments_cancel_audit check (
     (status = 'cancelled' and cancelled_at is not null)
     or (status <> 'cancelled' and cancelled_at is null)
@@ -37,6 +46,7 @@ create index customer_appointments_owner_schedule_idx
 alter table public.customer_appointments enable row level security;
 revoke all on public.customer_appointments from anon, authenticated;
 grant select on public.customer_appointments to authenticated;
+grant select, insert, update on public.customer_appointments to service_role;
 
 create policy "customers read their own appointment requests"
 on public.customer_appointments for select to authenticated
@@ -66,10 +76,12 @@ begin
      or nullif(btrim(p_service_code), '') is null
      or nullif(btrim(p_resource_key), '') is null
      or nullif(btrim(p_customer_name), '') is null
+     or p_customer_email is null
      or p_customer_email !~* '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
      or p_starts_at is null or p_ends_at is null or p_ends_at <= p_starts_at
      or p_business_time_zone is null
-     or not exists (select 1 from pg_catalog.pg_timezone_names tz where tz.name = p_business_time_zone)
+     or not public.is_valid_iana_timezone(p_business_time_zone)
+     or p_idempotency_key is null
      or p_idempotency_key !~ '^[A-Za-z0-9._:-]{8,128}$' then
     raise exception 'Invalid appointment request' using errcode = '22023';
   end if;
@@ -190,6 +202,7 @@ set search_path = ''
 as $$
 declare
   v_appointment public.customer_appointments%rowtype;
+  v_already_cancelled boolean;
 begin
   if p_user_id is null or p_appointment_id is null then
     raise exception 'User and appointment are required' using errcode = '22023';
@@ -204,14 +217,15 @@ begin
     raise exception 'Appointment not found' using errcode = 'P0002';
   end if;
 
-  if v_appointment.status <> 'cancelled' then
+  v_already_cancelled := v_appointment.status = 'cancelled';
+  if not v_already_cancelled then
     update public.customer_appointments
     set status = 'cancelled', cancelled_at = now(), updated_at = now()
     where id = p_appointment_id
     returning * into v_appointment;
   end if;
 
-  return jsonb_build_object('appointment', to_jsonb(v_appointment), 'already_cancelled', v_appointment.cancelled_at < now());
+  return jsonb_build_object('appointment', to_jsonb(v_appointment), 'already_cancelled', v_already_cancelled);
 end;
 $$;
 
@@ -224,3 +238,6 @@ grant execute on function public.cancel_customer_appointment(uuid,uuid) to servi
 
 comment on table public.customer_appointments is
   'Customer-owned appointment request ledger. Status requested is not external calendar confirmation; provider integration must reconcile before confirmed.';
+
+revoke all on function public.is_valid_iana_timezone(text) from public, anon, authenticated;
+grant execute on function public.is_valid_iana_timezone(text) to service_role;
