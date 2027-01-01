@@ -147,6 +147,33 @@ export class InMemoryAppointmentAdapter {
     return { ...booking };
   }
 
+  async rescheduleBooking(bookingId: string, slot: BookingSlot): Promise<AppointmentBooking> {
+    const booking = this.bookings.get(bookingId);
+    if (!booking) throw new BookingValidationError("Booking not found.");
+    if (booking.status === "cancelled") {
+      throw new BookingConflictError("A cancelled booking cannot be rescheduled.");
+    }
+    const { start, end } = normalizedSlot(slot);
+    const now = this.clock().getTime();
+    if (!Number.isFinite(now) || start <= now) {
+      throw new BookingValidationError("A booking must start in the future.");
+    }
+    const overlap = [...this.bookings.values()].some((other) => {
+      if (other.id === bookingId || other.status !== "confirmed") return false;
+      const current = normalizedSlot(other);
+      return start < current.end && end > current.start;
+    });
+    if (overlap) throw new BookingConflictError("The requested slot is no longer available.");
+
+    const rescheduled = {
+      ...booking,
+      startAt: new Date(start).toISOString(),
+      endAt: new Date(end).toISOString()
+    };
+    this.bookings.set(bookingId, rescheduled);
+    return { ...rescheduled };
+  }
+
   async cancelBooking(bookingId: string): Promise<AppointmentBooking> {
     const booking = this.bookings.get(bookingId);
     if (!booking) throw new BookingValidationError("Booking not found.");
