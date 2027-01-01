@@ -34,6 +34,14 @@ export type BlueprintCandidate = {
   serviceFee: BlueprintCostLine | null;
 };
 
+export function canEditRequestRequirements(status: string): boolean {
+  return ["intake", "clarifying", "proposed"].includes(status);
+}
+
+export function canGenerateProposals(status: string): boolean {
+  return ["intake", "clarifying"].includes(status);
+}
+
 export type QuoteEstimate = {
   currency: string;
   oneTimeTotal: number;
