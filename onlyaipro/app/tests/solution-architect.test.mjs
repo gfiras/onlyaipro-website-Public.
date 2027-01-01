@@ -103,10 +103,10 @@ test("obvious personal identifiers and API secrets are rejected from intake", ()
 
 
 test("request edits are blocked after preview, selection, execution, delivery and archiving", () => {
-  for (const status of ["preview", "selected", "in_progress", "delivered", "archived"]) {
+  for (const status of ["proposed", "preview", "selected", "in_progress", "delivered", "archived"]) {
     assert.equal(canEditRequestRequirements(status), false, `${status} must be immutable through intake`);
   }
-  for (const status of ["intake", "clarifying", "proposed"]) {
+  for (const status of ["intake", "clarifying"]) {
     assert.equal(canEditRequestRequirements(status), true, `${status} can accept requirement changes`);
   }
 });
