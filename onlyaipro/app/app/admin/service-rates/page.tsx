@@ -20,6 +20,8 @@ type Rate = {
   verified: boolean;
   active: boolean;
   effective_at: string | null;
+  verified_at: string | null;
+  verification_notes: string | null;
 };
 
 export default function AdminServiceRatesPage() {
@@ -32,6 +34,7 @@ export default function AdminServiceRatesPage() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [approvalNotes, setApprovalNotes] = useState<Record<string, string>>({});
 
   const isAdmin = session?.user.app_metadata?.role === "admin";
 
@@ -61,6 +64,40 @@ export default function AdminServiceRatesPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [session, isAdmin]);
+
+  async function approveRate(rateId: string) {
+    if (!session) return;
+    const verificationNotes = approvalNotes[rateId]?.trim() ?? "";
+    if (verificationNotes.length < 20) {
+      setMessage("Add an approval note of at least 20 characters before activating this rate.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/service-rates", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ rate_id: rateId, verification_notes: verificationNotes })
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Could not approve service rate.");
+      setMessage("Service rate approved and activated. It can now be included in eligible customer quotes.");
+      const refresh = await fetch("/api/admin/service-rates", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store"
+      });
+      const refreshed = await refresh.json() as { rates?: Rate[] };
+      if (refresh.ok) setRates(refreshed.rates ?? []);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unexpected error.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,7 +187,27 @@ export default function AdminServiceRatesPage() {
                   <small>{rate.service_code} · {rate.billing_interval}</small>
                   <small>{rate.amount.toFixed(2)} {rate.currency}</small>
                 </div>
-                <span className="status-pill">{rate.active && rate.verified ? "Active / verified" : "Draft / inactive"}</span>
+                <div className="admin-rate-review">
+                  <span className="status-pill">{rate.active && rate.verified ? "Active / verified" : "Draft / inactive"}</span>
+                  {rate.active && rate.verified ? (
+                    <small>Approved {rate.verified_at ? new Date(rate.verified_at).toLocaleString() : ""}. {rate.verification_notes ?? ""}</small>
+                  ) : (
+                    <>
+                      <label>
+                        Approval note (minimum 20 characters)
+                        <textarea
+                          minLength={20}
+                          maxLength={1200}
+                          value={approvalNotes[rate.id] ?? ""}
+                          onChange={(event) => setApprovalNotes((current) => ({ ...current, [rate.id]: event.target.value }))}
+                        />
+                      </label>
+                      <button type="button" disabled={busy || (approvalNotes[rate.id]?.trim().length ?? 0) < 20} onClick={() => approveRate(rate.id)}>
+                        {busy ? "Saving…" : "Approve and activate"}
+                      </button>
+                    </>
+                  )}
+                </div>
               </article>
             ))}
           </section>
