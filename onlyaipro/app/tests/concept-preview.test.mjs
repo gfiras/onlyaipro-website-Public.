@@ -62,7 +62,7 @@ test("marks only a complete concept render report as passed and discloses its li
   assert.ok(preview);
   const report = validateConceptPreview(preview);
   assert.equal(report.result, "passed");
-  assert.equal(report.test_type, "concept_preview_render");
+  assert.equal(report.test_type, "concept_preview_structure");
   assert.equal(report.checks.every((check) => check.passed), true);
   assert.equal(preview.limitations.length >= 3, true);
 });
