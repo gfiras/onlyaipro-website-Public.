@@ -30,13 +30,11 @@ export class InMemorySandboxLifecycleProvider implements SandboxLifecycleProvide
       if (!existing) {
         throw new SandboxLifecycleError("IDEMPOTENCY_CONFLICT", "Idempotency record is inconsistent.");
       }
-      if (existing.expiresAt !== new Date(this.clock().getTime() + input.ttlSeconds * 1000).toISOString() &&
-          existing.state !== "deleted") {
-        // A key may only be replayed with the original request parameters.
-        const originalTtl = Date.parse(existing.expiresAt) - Date.parse(existing.createdAt);
-        if (originalTtl !== input.ttlSeconds * 1000) {
-          throw new SandboxLifecycleError("IDEMPOTENCY_CONFLICT", "Idempotency key was used with different parameters.");
-        }
+      // Compare the original request parameters, not a new expiry calculated
+      // from the replay time. Replays remain deterministic after stop/delete.
+      const originalTtl = Date.parse(existing.expiresAt) - Date.parse(existing.createdAt);
+      if (originalTtl !== input.ttlSeconds * 1000) {
+        throw new SandboxLifecycleError("IDEMPOTENCY_CONFLICT", "Idempotency key was used with different parameters.");
       }
       return { ...existing };
     }
