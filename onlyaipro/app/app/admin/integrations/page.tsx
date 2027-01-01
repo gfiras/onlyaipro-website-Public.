@@ -20,6 +20,7 @@ type Integration = {
   status: string;
   docs_url: string;
   test_evidence_url: string | null;
+  last_tested_at: string | null;
   verified_by: string | null;
   verified_at: string | null;
   verification_notes: string | null;
@@ -171,7 +172,7 @@ export default function AdminIntegrationsPage() {
       <h1>Verified integration registry</h1>
       <p className="lead">
         Add candidate integrations as drafts. A documentation link is not proof of a working
-        integration; only separately tested integrations with evidence may be verified.
+        integration; only separately tested integrations with evidence may be verified. Verification records a manual evidence review and does not automatically call the provider API.
       </p>
       {!session ? (
         <section className="detail-panel">
@@ -253,6 +254,7 @@ export default function AdminIntegrationsPage() {
                   {integration.status === "verified" ? (
                     <>
                       <small>Verified {integration.verified_at ? new Date(integration.verified_at).toLocaleString() : ""}</small>
+                      <small>Test performed {integration.last_tested_at ? new Date(integration.last_tested_at).toLocaleDateString() : "date not recorded"}</small>
                       {integration.test_evidence_url && <a href={integration.test_evidence_url} target="_blank" rel="noreferrer">Test evidence</a>}
                       {integration.verification_notes && <small>{integration.verification_notes}</small>}
                     </>
