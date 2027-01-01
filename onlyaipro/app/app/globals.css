@@ -70,3 +70,13 @@
 .solution-history-line small,.solution-history-state small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
 .solution-history-state{display:flex;flex-direction:column;gap:5px;margin-top:10px;padding:10px;border-radius:8px;background:#f3f7ef;font-size:11px}
 .solution-history-state a{width:max-content;font-size:11px}
+
+.solution-concept-preview{display:grid;gap:10px;margin-top:8px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.solution-concept-preview h4{margin:0;font-size:14px}
+.solution-concept-preview p{margin:0;font-size:12px;line-height:1.6}
+.solution-concept-preview>small{color:var(--muted);font-size:10px;line-height:1.6}
+.solution-concept-preview ol{display:grid;gap:8px;margin:0;padding-inline-start:22px}
+.solution-concept-preview li{padding-inline-start:4px;font-size:11px}
+.solution-concept-preview li strong,.solution-concept-preview li span{display:block}
+.solution-concept-preview li span{margin-top:3px;color:var(--muted);line-height:1.5}
+.solution-history-lines{display:grid;gap:5px;padding-top:8px;border-top:1px solid var(--line)}

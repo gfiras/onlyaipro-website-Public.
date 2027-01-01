@@ -12,7 +12,8 @@ const authClient = url && key
   : null;
 
 type Locale = "en" | "fr" | "ar";
-type SavedPreview = { id: string; status: string; preview_url: string | null; limitations: string[]; updated_at: string };
+type ConceptPreviewView = { kind: "concept"; title: string; summary: string; steps: Array<{ number: number; title: string; description: string }>; costs: Array<{ title: string; provider: string; amount: number | null; currency: string; interval: string }>; limitations: string[]; disclaimer: string };
+type SavedPreview = { id: string; status: string; preview_url: string | null; test_report: { result?: string; test_type?: string; preview_provider?: string; preview?: ConceptPreviewView }; limitations: string[]; expires_at: string | null; updated_at: string };
 type SavedProject = { id: string; project_name: string; status: string; updated_at: string };
 type SavedProposal = { id: string; option_key: string; title: string; summary: string; status: string; cost_status: string; currency: string; estimated_days_min: number | null; estimated_days_max: number | null; total_setup_amount: number | null; recurring_monthly_amount: number | null; annual_billed_total: number | null; proposal_line_items: ProposalLine[]; solution_previews: SavedPreview[]; customer_projects: SavedProject[] };
 type SavedRequest = { id: string; request_title: string; request_description?: string; business_type?: string | null; locale?: Locale; requirements?: Record<string, string>; status: string; created_at: string; solution_proposals?: SavedProposal[] };
@@ -29,6 +30,8 @@ const copy = {
     questions:"A few questions to define the scope", answers:"Your answers", saveAnswers:"Save answers", saved:"Your saved requests", empty:"No saved requests yet.",
     guidedMode:"Guided intake is active. No external AI provider is configured, so your description is not sent to a model.",
     modelMode:"AI-assisted clarification is active using the provider you consented to.",
+    generatePreview:"Generate concept preview", generatingPreview:"Generating preview…", previewBuilding:"Concept preview is being prepared.", conceptOnly:"Concept preview only — not a live application or connected integration.",
+    approve:"Approve scope and create project", approving:"Creating project…", approved:"Project created in your workspace. Payment is not activated.", approvalNeedsPreview:"Approval is available only after a current preview passes its acceptance tests.", approvalNeedsSandbox:"This is a concept preview only. Customer approval stays locked until an isolated sandbox preview passes server-side acceptance tests.",
     note:"No purchase or paid service is activated here. This first release saves the brief and clarifies scope; it does not yet generate a final quote or claim integrations have passed testing.",
     aiConsent:"I consent to sending this project description to the configured AI provider for analysis. If no provider is configured, the request stays in guided mode.",
     privacy:"Privacy note: do not enter real patient records, health details, passwords, payment data, or API keys.",
@@ -44,6 +47,8 @@ const copy = {
     questions:"Quelques questions pour définir le périmètre", answers:"Vos réponses", saveAnswers:"Enregistrer les réponses", saved:"Vos demandes enregistrées", empty:"Aucune demande enregistrée.",
     guidedMode:"Le mode guidé est actif. Aucun fournisseur d'IA externe n'est configuré ; votre description n'est donc pas envoyée à un modèle.",
     modelMode:"La clarification assistée par IA est active avec le fournisseur auquel vous avez consenti.",
+    generatePreview:"Générer un aperçu conceptuel", generatingPreview:"Génération de l'aperçu…", previewBuilding:"L'aperçu conceptuel est en préparation.", conceptOnly:"Aperçu conceptuel uniquement — application non opérationnelle et intégrations non connectées.",
+    approve:"Approuver le périmètre et créer le projet", approving:"Création du projet…", approved:"Projet créé dans votre espace. Aucun paiement n'est activé.", approvalNeedsPreview:"L'approbation nécessite un aperçu actuel dont les tests d'acceptation ont réussi.", approvalNeedsSandbox:"Cet aperçu est conceptuel. L'approbation reste verrouillée jusqu'à la réussite des tests serveur dans un environnement isolé.",
     note:"Aucun achat ni service payant n'est activé ici. Cette première version enregistre le besoin et le clarifie ; elle ne génère pas encore de devis final et ne prétend pas que les intégrations ont été testées.",
     aiConsent:"J'accepte l'envoi de cette description au fournisseur d'IA configuré pour analyse. Sans fournisseur configuré, la demande reste en mode guidé.",
     privacy:"Confidentialité : n'ajoutez aucun dossier patient, détail médical, mot de passe, donnée bancaire ou clé API.",
@@ -59,6 +64,8 @@ const copy = {
     questions:"بعض الأسئلة لتحديد نطاق العمل", answers:"إجاباتك", saveAnswers:"حفظ الإجابات", saved:"طلباتك المحفوظة", empty:"لا توجد طلبات محفوظة بعد.",
     guidedMode:"وضع التوجيه الأساسي نشط. لا يوجد مزود ذكاء اصطناعي خارجي مهيأ، لذلك لا يُرسل وصفك إلى أي نموذج.",
     modelMode:"تحليل الاحتياجات بمساعدة الذكاء الاصطناعي نشط باستخدام المزود الذي وافقت عليه.",
+    generatePreview:"إنشاء معاينة تصورية", generatingPreview:"جارٍ إنشاء المعاينة…", previewBuilding:"جارٍ إعداد المعاينة التصورية.", conceptOnly:"معاينة تصورية فقط؛ ليست تطبيقاً يعمل فعلياً ولا تتضمن تكاملات متصلة.",
+    approve:"أوافق على نطاق الحل وأنشئ المشروع", approving:"جارٍ إنشاء المشروع…", approved:"تم إنشاء المشروع في مساحة عملك. لم يتم تفعيل أي دفع.", approvalNeedsPreview:"تظهر الموافقة بعد نجاح اختبارات المعاينة الحالية فقط.", approvalNeedsSandbox:"هذه معاينة تصورية فقط. تبقى موافقة العميل مقفلة حتى تنجح اختبارات القبول على معاينة فعلية معزولة من جهة الخادم.",
     note:"لا يتم هنا شراء أي خدمة أو تفعيل أي اشتراك مدفوع. هذه النسخة الأولية تحفظ الطلب وتوضح الاحتياجات؛ ولا تقدم بعد عرض سعر نهائياً أو تدّعي نجاح اختبارات التكامل.",
     aiConsent:"أوافق على إرسال وصف المشروع إلى مزود الذكاء الاصطناعي المهيأ لتحليله. إذا لم يكن هناك مزود مهيأ، يبقى الطلب في وضع التوجيه الأساسي.",
     privacy:"تنبيه الخصوصية: لا تدخل ملفات مرضى حقيقية أو تفاصيل صحية أو كلمات مرور أو بيانات دفع أو مفاتيح API.",
@@ -86,6 +93,8 @@ export default function SolutionsPage() {
   const [selectedProposalId, setSelectedProposalId] = useState("");
   const [saved, setSaved] = useState<SavedRequest[]>([]);
   const [busy, setBusy] = useState(false);
+  const [approvingProposalId, setApprovingProposalId] = useState("");
+  const [generatingPreviewProposalId, setGeneratingPreviewProposalId] = useState("");
   const [message, setMessage] = useState("");
   const t = copy[locale];
   const rtl = locale === "ar";
@@ -242,6 +251,42 @@ export default function SolutionsPage() {
     } finally { setBusy(false); }
   }
 
+  async function generatePreview(proposalId: string) {
+    if (!session) return setMessage(t.authRequired);
+    setGeneratingPreviewProposalId(proposalId); setMessage("");
+    try {
+      const response = await fetch("/api/solutions/previews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ proposal_id: proposalId })
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? t.error);
+      setMessage(t.conceptOnly);
+      await refreshPortfolio(session.access_token);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t.error);
+    } finally { setGeneratingPreviewProposalId(""); }
+  }
+
+  async function approveProposal(proposalId: string) {
+    if (!session) return setMessage(t.authRequired);
+    setApprovingProposalId(proposalId); setMessage("");
+    try {
+      const response = await fetch("/api/solutions/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ proposal_id: proposalId })
+      });
+      const payload = await response.json() as { error?: string; project_id?: string };
+      if (!response.ok) throw new Error(payload.error ?? t.error);
+      setMessage(t.approved);
+      await refreshPortfolio(session.access_token);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t.error);
+    } finally { setApprovingProposalId(""); }
+  }
+
   return <main className={`content-page solution-page ${rtl ? "rtl" : ""}`} dir={rtl ? "rtl" : "ltr"} lang={locale}>
     <Link href={`/?locale=${locale}`}>{t.back}</Link>
     <div className="solution-heading"><span className="kicker">{t.kicker}</span><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
@@ -302,9 +347,29 @@ export default function SolutionsPage() {
           <div className="data-row"><span>{locale === "ar" ? "التكلفة الشهرية" : locale === "fr" ? "Coût mensuel" : "Monthly cost"}</span><strong>{proposal.recurring_monthly_amount ?? "—"} {proposal.currency}</strong></div>
           {proposal.proposal_line_items.map((line) => <div className="data-row solution-history-line" key={line.id}><span>{line.title}<small>{line.provider_name ?? line.line_type} · {line.verification}</small>{line.source_url && <a href={line.source_url} target="_blank" rel="noreferrer">Source ↗</a>}</span><strong>{line.amount ?? "—"} {line.currency}/{line.billing_interval}</strong></div>)}
           {proposal.solution_previews.map((preview) => <div className="solution-history-state" key={preview.id}>
-            <strong>{locale === "ar" ? "المعاينة قبل الدفع" : locale === "fr" ? "Aperçu avant paiement" : "Pre-payment preview"}: {preview.status}</strong>
-            {preview.preview_url && <a href={preview.preview_url} target="_blank" rel="noreferrer">{locale === "ar" ? "فتح المعاينة" : locale === "fr" ? "Ouvrir l'aperçu" : "Open preview"} ↗</a>}
+            <strong>{locale === "ar" ? "المعاينة التصورية" : locale === "fr" ? "Aperçu conceptuel" : "Concept preview"}: {preview.status}</strong>
+            {preview.preview_url && <a href={preview.preview_url} target="_blank" rel="noreferrer">{locale === "ar" ? "فتح صفحة المعاينة" : locale === "fr" ? "Ouvrir la page d'aperçu" : "Open preview page"} ↗</a>}
+            {preview.test_report.preview && <div className="solution-concept-preview">
+              <h4>{preview.test_report.preview.title}</h4>
+              <p>{preview.test_report.preview.summary}</p>
+              <small>{preview.test_report.preview.disclaimer}</small>
+              <ol>{preview.test_report.preview.steps.map((step) => <li key={step.number}><strong>{step.title}</strong><span>{step.description}</span></li>)}</ol>
+              {preview.test_report.preview.costs.length > 0 && <div className="solution-history-lines">
+                {preview.test_report.preview.costs.map((line, index) => <div className="data-row" key={index}><span>{line.title}<small>{line.provider} · {line.interval}</small></span><strong>{line.amount === null ? "—" : line.amount} {line.currency}</strong></div>)}
+              </div>}
+            </div>}
             {preview.limitations?.length > 0 && <small>{preview.limitations.join(" · ")}</small>}
+            {proposal.status === "selected" && (["not_started","failed","expired"].includes(preview.status) || (preview.status === "ready" && (!preview.expires_at || new Date(preview.expires_at).getTime() <= Date.now()))) &&
+              <button className="primary-link" type="button" disabled={Boolean(generatingPreviewProposalId) || busy} onClick={() => generatePreview(proposal.id)}>
+                {generatingPreviewProposalId === proposal.id ? t.generatingPreview : t.generatePreview}
+              </button>}
+            {proposal.status === "selected" && preview.status === "building" && <small>{t.previewBuilding}</small>}
+            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.test_type !== "sandbox_acceptance" &&
+              <small role="status">{t.approvalNeedsSandbox}</small>}
+            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.result === "passed" && preview.test_report?.test_type === "sandbox_acceptance" && preview.test_report?.preview_provider === "sandbox" && (preview.expires_at && new Date(preview.expires_at).getTime() > Date.now()) && proposal.customer_projects.length === 0 &&
+              <button className="primary-link" type="button" disabled={Boolean(approvingProposalId) || busy} onClick={() => approveProposal(proposal.id)}>
+                {approvingProposalId === proposal.id ? t.approving : t.approve}
+              </button>}
           </div>)}
           {proposal.customer_projects.map((project) => <div className="solution-history-state" key={project.id}>
             <strong>{project.project_name} · {project.status}</strong>
