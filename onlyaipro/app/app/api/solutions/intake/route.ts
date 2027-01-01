@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   const auth = await authorizedUser(request);
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const body = await readBoundedJson(request, 12_000);
-  if (!body) return NextResponse.json({ error: "Invalid or oversized request." }, { status: 400 });
+  if (!isRecord(body)) return NextResponse.json({ error: "Invalid or oversized request." }, { status: 400 });
 
   const title = clean(body.title, 160);
   const description = clean(body.description, 6000);
