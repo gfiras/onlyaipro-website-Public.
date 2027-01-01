@@ -1,4 +1,5 @@
 import { getBearerToken } from "@/lib/auth-header";
+import { readBoundedJson } from "@/lib/request-body";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -43,17 +44,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 24_000) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
-
-  let body: Record<string, unknown>;
-  try {
-    const parsed: unknown = await request.json();
-    if (!isRecord(parsed)) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-    body = parsed;
-  } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  const parsed = await readBoundedJson(request, 24_000);
+  if (!isRecord(parsed)) {
+    return NextResponse.json({ error: "Invalid or oversized request body." }, { status: 400 });
   }
+  const body = parsed;
 
   const slug = clean(body.slug, 80);
   const websiteUrl = clean(body.website_url, 500);
