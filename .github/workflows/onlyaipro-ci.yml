@@ -96,6 +96,11 @@ jobs:
             echo "Applying $migration"
             psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f "$migration"
           done
+      - name: Verify foreign-key index migration coverage
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f onlyaipro/tests/sql/foreign_key_index_smoke.sql
       - name: Test atomic proposal and selection transactions
         env:
           PGPASSWORD: postgres
