@@ -1,0 +1,85 @@
+name: OnlyAiPro staging tenant-isolation acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onlyaipro-staging-tenant-isolation
+  cancel-in-progress: false
+
+jobs:
+  tenant-isolation:
+    name: Two-account staging security acceptance
+    runs-on: ubuntu-latest
+    environment: onlyaipro-staging
+    defaults:
+      run:
+        working-directory: onlyaipro/app
+    env:
+      SUPABASE_TEST_URL: ${{ vars.SUPABASE_TEST_URL }}
+      SUPABASE_TEST_APP_URL: ${{ vars.SUPABASE_TEST_APP_URL }}
+      SUPABASE_TEST_ANON_KEY: ${{ secrets.SUPABASE_TEST_ANON_KEY }}
+      SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
+      SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
+      SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
+      SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+      SUPABASE_TEST_REQUEST_A_ID: ${{ vars.SUPABASE_TEST_REQUEST_A_ID }}
+      SUPABASE_TEST_PROPOSAL_A_ID: ${{ vars.SUPABASE_TEST_PROPOSAL_A_ID }}
+      SUPABASE_TEST_PREVIEW_A_ID: ${{ vars.SUPABASE_TEST_PREVIEW_A_ID }}
+      SUPABASE_TEST_PROJECT_A_ID: ${{ vars.SUPABASE_TEST_PROJECT_A_ID }}
+      SUPABASE_PRODUCTION_URL: ${{ vars.SUPABASE_PRODUCTION_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: onlyaipro/app/package-lock.json
+      - name: Validate isolated staging configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            SUPABASE_TEST_URL
+            SUPABASE_TEST_APP_URL
+            SUPABASE_TEST_ANON_KEY
+            SUPABASE_TEST_USER_A_EMAIL
+            SUPABASE_TEST_USER_A_PASSWORD
+            SUPABASE_TEST_USER_B_EMAIL
+            SUPABASE_TEST_USER_B_PASSWORD
+            SUPABASE_TEST_REQUEST_A_ID
+            SUPABASE_TEST_PROPOSAL_A_ID
+            SUPABASE_TEST_PREVIEW_A_ID
+            SUPABASE_TEST_PROJECT_A_ID
+            SUPABASE_PRODUCTION_URL
+          )
+          for name in "${required[@]}"; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required onlyaipro-staging environment value: $name"
+              exit 1
+            fi
+          done
+          node - <<'NODE'
+          const staging = new URL(process.env.SUPABASE_TEST_URL);
+          const production = new URL(process.env.SUPABASE_PRODUCTION_URL);
+          const app = new URL(process.env.SUPABASE_TEST_APP_URL);
+          if (staging.protocol !== "https:" || production.protocol !== "https:" || app.protocol !== "https:") {
+            throw new Error("Staging and production endpoints must use HTTPS.");
+          }
+          if (staging.origin === production.origin) {
+            throw new Error("Refusing to run tenant-isolation acceptance against the production Supabase project.");
+          }
+          if (app.hostname === "onlyaipro.com" || app.hostname === "www.onlyaipro.com") {
+            throw new Error("Refusing to run staging acceptance against the production website.");
+          }
+          if (staging.origin === production.origin) {
+            throw new Error("Staging Supabase URL must differ from production.");
+          }
+          NODE
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run two-account tenant-isolation tests
+        run: node --experimental-strip-types --test tests/tenant-isolation.integration.test.mjs
