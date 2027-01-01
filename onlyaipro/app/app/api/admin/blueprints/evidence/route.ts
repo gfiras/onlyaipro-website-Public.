@@ -217,11 +217,6 @@ export async function PATCH(request: NextRequest) {
         error: "Blueprint approval requires every linked tool and integration to remain published and verified, with current integration evidence."
       }, { status: 409 });
     }
-      return NextResponse.json({
-        error: "Blueprint approval requires at least one component and one acceptance test, all verified or passed with current evidence from the last 90 days."
-      }, { status: 409 });
-    }
-
     const { data: approved, error: approvalError } = await auth.pair.admin.from("solution_blueprints")
       .update({
         status: "verified",
