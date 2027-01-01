@@ -43,3 +43,11 @@ OnlyAiPro sells ready-to-use solutions assembled from third-party tools—not a 
 - Requirements lock after proposals are presented; paid vendor prices must be explicit, finite and positive; proposal generation now verifies its final lifecycle transition.
 - Migration 0013 has been prepared on the PR branch. A read-only inspection confirmed all eight proposed index column sequences match the corresponding live foreign keys. It is not applied.
 - Non-production two-account tenant-isolation and preview/provider acceptance remain release gates. No development branch was created because its hourly cost requires separate approval.
+
+## Atomic lifecycle and acceptance-test progress (2027-01-01)
+- Proposal generation and customer option selection now have branch-only transaction RPCs, so the proposal/line-item write set and selected-proposal/preview/request transition each commit atomically.
+- A disposable PostgreSQL 17 CI job applies the full repository migration sequence and exercises synthetic rollback, ownership, lifecycle, preview and RLS checks. Runs #321 and #322 passed the atomic RPC and two-owner RLS suites respectively; later input-validation hardening is under a fresh CI run.
+- The workspace now supports reopening a saved request and restoring its private requirements and saved options.
+- These checks improve code-level confidence but do not equal hosted Supabase acceptance. Full two-account HTTP acceptance still requires a non-production Supabase environment.
+- Migrations 0013 and 0014 are branch-only and unapplied to the hosted project. Migration 0014 is required by the new proposal/selection API before it can be deployed. Obtain separate explicit approval before applying either migration to hosted Supabase.
+- The release remains blocked by verified provider integrations, tested solution blueprints, approved service rates, a working synthetic-data preview runner, a live AI provider configuration, two-account non-production HTTP tests, and final production/legal/payment review.
