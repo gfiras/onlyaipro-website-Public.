@@ -62,10 +62,12 @@ export default function AdminIntegrationsPage() {
         if (active) {
           setIntegrations(payload.integrations ?? []);
           setTools(payload.tools ?? []);
-          if (!toolId && payload.tools?.[0]) setToolId(payload.tools[0].id);
+          setToolId((current) => current || payload.tools?.[0]?.id || "");
         }
       })
-      .catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Could not load integration registry."))
+      .catch((error: unknown) => {
+        if (active) setMessage(error instanceof Error ? error.message : "Could not load integration registry.");
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [session, isAdmin]);
