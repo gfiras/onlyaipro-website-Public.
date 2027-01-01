@@ -57,7 +57,7 @@ begin
     raise exception 'Customer approval audit constraint is missing or unvalidated';
   end if;
 end
-$;
+$$;
 
 -- Behavioral lifecycle tests use synthetic identities and never touch production.
 insert into auth.users (id) values
@@ -100,7 +100,7 @@ values
    '22222222-2222-4222-8222-222222222222');
 
 -- A preview cannot become ready without a passing report and completion metadata.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -120,10 +120,10 @@ begin
     raise exception 'Rejected preview transition did not roll back its partial update';
   end if;
 end
-$;
+$$;
 
 -- Direct not_started -> ready transitions are rejected.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -137,10 +137,10 @@ begin
   end;
   if not v_rejected then raise exception 'Invalid not_started -> ready transition was accepted'; end if;
 end
-$;
+$$;
 
 -- A selected proposal cannot be approved before its preview passes.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -157,7 +157,7 @@ begin
     raise exception 'Rejected approval created a customer project';
   end if;
 end
-$;
+$$;
 
 -- Valid preview lifecycle: not_started -> building -> ready with passing evidence.
 update public.solution_previews
@@ -173,7 +173,7 @@ set status = 'ready',
 where id = '77777777-7777-4777-8777-777777777777';
 
 -- Ownership and proposal linkage cannot be rewritten.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -186,7 +186,7 @@ begin
   end;
   if not v_rejected then raise exception 'Preview owner mutation was accepted'; end if;
 end
-$;
+$$;
 
 -- Expired previews can be regenerated through the explicit expired -> building -> ready path.
 update public.solution_previews
@@ -208,7 +208,7 @@ set status = 'ready',
 where id = '77777777-7777-4777-8777-777777777777';
 
 -- Cross-owner approval must look like a missing proposal and create no project.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -222,10 +222,10 @@ begin
   end;
   if not v_rejected then raise exception 'Cross-owner approval was accepted'; end if;
 end
-$;
+$$;
 
 -- Successful approval snapshots the selected scope and is idempotent on retry.
-do $
+do $$
 declare
   v_first jsonb;
   v_second jsonb;
@@ -263,10 +263,10 @@ begin
     raise exception 'Customer approval audit or immutable scope snapshot is incomplete';
   end if;
 end
-$;
+$$;
 
 -- Approval evidence cannot be rewritten after the project is created.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -279,10 +279,10 @@ begin
   end;
   if not v_rejected then raise exception 'Immutable approval snapshot was modified'; end if;
 end
-$;
+$$;
 
 -- Service-only execution boundary for the approval RPC.
-do $
+do $$
 begin
   if has_function_privilege('anon', 'public.approve_solution_proposal(uuid,uuid)', 'EXECUTE') then
     raise exception 'anon unexpectedly has approval RPC execute privilege';
@@ -294,7 +294,7 @@ begin
     raise exception 'service_role is missing approval RPC execute privilege';
   end if;
 end
-$;
+$$;
 
 
 rollback;
