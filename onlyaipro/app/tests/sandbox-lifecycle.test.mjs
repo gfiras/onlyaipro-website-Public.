@@ -66,3 +66,26 @@ test("rejects invalid TTL and malformed idempotency keys", async () => {
   await assert.rejects(provider.create(request("customer-a", "request-0002", 59)));
   await assert.rejects(provider.create(request("customer-a", "request-0003", 3601)));
 });
+
+test("expiry is inclusive at the exact TTL boundary and is idempotent", async () => {
+  let now = new Date("2027-01-02T10:00:00.000Z");
+  const provider = new InMemorySandboxLifecycleProvider(() => now);
+  const job = await provider.create(request("customer-a", "request-boundary", 60));
+  now = new Date("2027-01-02T10:01:00.000Z");
+  assert.equal(await provider.expireDue(), 1);
+  assert.equal((await provider.get("customer-a", job.id)).state, "expired");
+  assert.equal(await provider.expireDue(), 0);
+});
+
+test("idempotent replay preserves the original job after deletion", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const original = await provider.create(request());
+  await provider.delete("customer-a", original.id);
+  const replay = await provider.create(request());
+  assert.equal(replay.id, original.id);
+  assert.equal(replay.state, "deleted");
+  await assert.rejects(
+    provider.create(request("customer-a", "request-0001", 180)),
+    (error) => error instanceof SandboxLifecycleError && error.code === "IDEMPOTENCY_CONFLICT"
+  );
+});
