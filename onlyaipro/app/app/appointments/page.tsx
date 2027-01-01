@@ -79,10 +79,7 @@ export default function AppointmentsPage() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [timezone] = useState(() => {
-    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
-    catch { return "UTC"; }
-  });
+  const [timezone, setTimezone] = useState("UTC");
   const t = copy[locale];
   const rtl = locale === "ar";
 
@@ -96,6 +93,8 @@ export default function AppointmentsPage() {
   }, [t.error]);
 
   useEffect(() => {
+    try { setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"); }
+    catch { setTimezone("UTC"); }
     const requested = new URLSearchParams(window.location.search).get("locale");
     if (requested && ["en", "fr", "ar"].includes(requested)) setLocale(requested as Locale);
     if (!authClient) return;
