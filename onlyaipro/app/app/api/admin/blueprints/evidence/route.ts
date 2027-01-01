@@ -39,7 +39,7 @@ async function authorizedAdmin(request: NextRequest) {
   if (data.user.app_metadata?.role !== "admin") {
     return { error: "Administrator access required.", status: 403 as const };
   }
-  return { pair };
+  return { pair, userId: data.user.id };
 }
 
 export async function POST(request: NextRequest) {
