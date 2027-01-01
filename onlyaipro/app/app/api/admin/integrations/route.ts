@@ -165,6 +165,24 @@ export async function PATCH(request: NextRequest) {
     }, { status: 400 });
   }
 
+  const { data: candidate, error: candidateError } = await auth.pair.admin.from("tool_integrations")
+    .select("id,tool_id,status")
+    .eq("id", integrationId)
+    .maybeSingle();
+  if (candidateError) return NextResponse.json({ error: "Could not load the integration record." }, { status: 502 });
+  if (!candidate || candidate.status !== "draft") {
+    return NextResponse.json({ error: "Only a draft integration can be verified." }, { status: 409 });
+  }
+
+  const { data: linkedTool, error: linkedToolError } = await auth.pair.admin.from("tools")
+    .select("id,status,verification")
+    .eq("id", candidate.tool_id)
+    .maybeSingle();
+  if (linkedToolError) return NextResponse.json({ error: "Could not validate the linked catalog tool." }, { status: 502 });
+  if (!linkedTool || linkedTool.status !== "published" || linkedTool.verification !== "verified") {
+    return NextResponse.json({ error: "The linked catalog tool must remain published and verified before integration approval." }, { status: 409 });
+  }
+
   const now = new Date().toISOString();
   const { data, error } = await auth.pair.admin.from("tool_integrations")
     .update({
