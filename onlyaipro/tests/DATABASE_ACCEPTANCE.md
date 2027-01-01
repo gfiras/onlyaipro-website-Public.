@@ -70,6 +70,7 @@ The repository includes `app/tests/tenant-isolation.integration.test.mjs`. It si
 
 Run it from `onlyaipro/app` with these environment variables set in the shell (never commit them or put them in a browser bundle):
 - `SUPABASE_TEST_URL`
+- `SUPABASE_TEST_APP_URL` (the non-production OnlyAiPro app URL running the same branch)
 - `SUPABASE_TEST_ANON_KEY`
 - `SUPABASE_TEST_USER_A_EMAIL` and `SUPABASE_TEST_USER_A_PASSWORD`
 - `SUPABASE_TEST_USER_B_EMAIL` and `SUPABASE_TEST_USER_B_PASSWORD`
@@ -78,4 +79,4 @@ Run it from `onlyaipro/app` with these environment variables set in the shell (n
 - `SUPABASE_TEST_PREVIEW_A_ID`
 - `SUPABASE_TEST_PROJECT_A_ID`
 
-Then run `npm test`. The integration cases are skipped when any required variable is absent, so ordinary CI does not connect to a live database. The test is read-only and does not create or delete fixtures. Use only a dedicated non-production project and synthetic records. Passing this test is one part of acceptance; API-level 404 checks, browser-write denial, account cleanup, and the pending Migration 0012 integrity checks remain separate.
+Then run `npm test`. The integration cases are skipped when any required variable is absent, so ordinary CI does not connect to a live database. The test is read-only and does not create or delete fixtures. Use only a dedicated non-production project and synthetic records. The harness also checks that Account B receives HTTP 404 when requesting options for Account A's request or selecting Account A's proposal, and that Account B's portfolio response contains neither Account A ID. These API checks require `SUPABASE_TEST_APP_URL` to point to a non-production app connected to the same dedicated test project. Passing this test is one part of acceptance; browser-write denial, account cleanup, and the pending Migration 0012 integrity checks remain separate.
