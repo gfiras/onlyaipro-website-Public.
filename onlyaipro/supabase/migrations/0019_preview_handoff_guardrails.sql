@@ -185,7 +185,8 @@ begin
      or v_preview.test_report ->> 'preview_provider' is distinct from v_preview.preview_provider
      or coalesce(v_preview.test_report ->> 'test_type', '') not in ('concept_preview_render','sandbox_acceptance')
      or v_preview.preview_url is null
-     or (v_preview.expires_at is not null and v_preview.expires_at <= now()) then
+     or v_preview.expires_at is null
+     or v_preview.expires_at <= now() then
     raise exception 'A current, successfully tested preview is required' using errcode = '55000';
   end if;
 
