@@ -113,3 +113,71 @@ integrationTest("tenant isolation: Account B portfolio excludes Account A reques
   assert.equal(serialized.includes(env.requestA), false, "Account B portfolio must not contain Account A request ID");
   assert.equal(serialized.includes(env.proposalA), false, "Account B portfolio must not contain Account A proposal ID");
 });
+
+integrationTest("tenant isolation: authenticated browser clients cannot write lifecycle tables", async () => {
+  const accountB = await signedInClient(env.emailB, env.passwordB);
+  const { data: userData, error: userError } = await accountB.auth.getUser();
+  assert.ifError(userError, "Account B identity must be available");
+  const userId = userData.user.id;
+
+  const attempts = [
+    ["insert customer request", () => accountB.from("customer_requests").insert({
+      user_id: userId,
+      locale: "en",
+      request_title: "Synthetic permission test",
+      request_description: "This record must never be inserted by a browser client.",
+      status: "intake",
+      requirements: {}
+    })],
+    ["insert proposal", () => accountB.from("solution_proposals").insert({
+      request_id: env.requestA,
+      user_id: userId,
+      option_key: "starter",
+      title: "Synthetic permission test",
+      summary: "This record must never be inserted by a browser client."
+    })],
+    ["insert preview", () => accountB.from("solution_previews").insert({
+      proposal_id: env.proposalA,
+      request_id: env.requestA,
+      user_id: userId,
+      status: "not_started"
+    })],
+    ["insert customer project", () => accountB.from("customer_projects").insert({
+      proposal_id: env.proposalA,
+      request_id: env.requestA,
+      user_id: userId,
+      project_name: "Synthetic permission test",
+      status: "planned"
+    })],
+    ["insert proposal line item", () => accountB.from("proposal_line_items").insert({
+      proposal_id: env.proposalA,
+      line_type: "setup",
+      title: "Synthetic permission test",
+      provider_name: "OnlyAiPro test",
+      amount: 0,
+      currency: "USD",
+      billing_interval: "one_time"
+    })],
+    ["update customer request", () => accountB.from("customer_requests")
+      .update({ request_title: "Must not update" }).eq("id", env.requestA)],
+    ["delete customer request", () => accountB.from("customer_requests").delete().eq("id", env.requestA)],
+    ["update proposal", () => accountB.from("solution_proposals")
+      .update({ title: "Must not update" }).eq("id", env.proposalA)],
+    ["delete proposal", () => accountB.from("solution_proposals").delete().eq("id", env.proposalA)],
+    ["update preview", () => accountB.from("solution_previews")
+      .update({ status: "not_started" }).eq("proposal_id", env.proposalA)],
+    ["delete preview", () => accountB.from("solution_previews").delete().eq("proposal_id", env.proposalA)],
+    ["update customer project", () => accountB.from("customer_projects")
+      .update({ project_name: "Must not update" }).eq("proposal_id", env.proposalA)],
+    ["delete customer project", () => accountB.from("customer_projects").delete().eq("proposal_id", env.proposalA)],
+    ["update proposal line item", () => accountB.from("proposal_line_items")
+      .update({ title: "Must not update" }).eq("proposal_id", env.proposalA)],
+    ["delete proposal line item", () => accountB.from("proposal_line_items").delete().eq("proposal_id", env.proposalA)]
+  ];
+
+  for (const [label, attempt] of attempts) {
+    const { error } = await attempt();
+    assert.ok(error, `${label} must be denied to authenticated browser clients`);
+    assert.equal(error.code, "42501", `${label} should fail with PostgreSQL permission denied`);
+  }
+});
