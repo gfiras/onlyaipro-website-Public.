@@ -71,3 +71,51 @@ A passing provider hello-world or successful code execution is not sufficient ev
 ## Explicit non-actions
 
 This evaluation did not create provider accounts, request credentials, add payment methods, activate paid services, deploy code, change DNS, change production databases, or publish a site.
+
+## Cloudflare Worker compatibility review — 2027-01-02
+
+### Finding: external control plane is technically feasible, not yet validated
+
+Vercel's official documentation explicitly supports calling Sandbox from a backend hosted on another provider. For a non-Vercel backend, it documents a Vercel access token plus team ID and project ID, passed server-side to the SDK. This means OnlyAiPro does not need to move its Next.js/Cloudflare hosting to Vercel merely to test the control plane. A Cloudflare Worker can make outbound HTTPS requests and hold secrets as server-side bindings; the Worker must never return these credentials to the browser.
+
+Official references:
+- Backend on another host / SDK authentication: https://vercel.com/kb/guide/vercel-sandbox-vs-codesandbox
+- Cross-host Vercel Sandbox access and migration notes: https://changelog.vercel.com/kb/guide/migrate-from-cloudflare-sandbox-to-vercel-sandbox
+- Cloudflare Worker bindings and secrets: https://developers.cloudflare.com/workers/runtime-apis/bindings/
+- Vercel Sandbox quickstart: https://vercel.com/docs/sandbox/quickstart
+
+This is an architecture compatibility finding only. No Vercel token, team ID, project ID, account or sandbox has been created or connected. The current repository does not have those credentials configured.
+
+### Required architecture if a future proof is separately authorized
+
+1. Browser authenticates with OnlyAiPro as it does today; it never calls Vercel directly.
+2. A trusted server route verifies the Supabase user and proposal ownership, then creates a server-owned preview job in a non-production environment.
+3. A narrowly scoped Vercel project/team access token remains only in Cloudflare Worker secrets. Team/project identifiers are server-side configuration. Never store them in customer rows, client bundles, logs, or preview artifacts.
+4. Worker calls the Vercel control plane over HTTPS. Use the official SDK/API contract pinned to a reviewed version; do not invent endpoint paths or rely on undocumented REST calls.
+5. Every sandbox is non-persistent by default for one-off validation, has a short explicit timeout, fixed trusted image/template, low CPU/memory, no customer credentials, and no customer-supplied image or privileged runtime.
+6. Network egress is denied by default where the selected plan/API supports it. This must be demonstrated in an adversarial test, not inferred from the existence of a firewall feature.
+7. The Worker stores only opaque provider IDs and server-generated evidence digests; logs redact tokens, source code and customer data.
+8. A scheduled cleanup/reconciliation process checks orphaned jobs, stops/deletes expired sandboxes, and treats uncertain create/stop outcomes as pending reconciliation rather than blindly retrying.
+9. The approval RPC remains unchanged: only a current server-generated `sandbox_acceptance` result from the trusted provider may permit handoff. A mock adapter cannot generate this evidence.
+
+### Cost and free-tier guardrails
+
+Current official Hobby allowances include 5 active CPU hours/month, 420 GB-hours of provisioned memory/month, 5,000 creations/month, 20 GB transfer, 15 GB lifetime snapshot storage, 30 GB/month drive reads and writes, 10 concurrent sandboxes, and 45-minute maximum sessions. Exceeding Hobby allowances pauses sandbox creation until the next cycle; the documentation says extra usage is not charged on Hobby. Persistent sandboxes can retain snapshots, so one-off tasks must explicitly disable persistence and still verify deletion/cleanup. The free allowance is limited and cannot be presented as an unlimited commercial execution service.
+
+Source: https://vercel.com/docs/sandbox/pricing (checked 2027-01-02).
+
+Before any proof, configure product-level hard caps substantially below provider limits: one sandbox at a time, one vCPU if supported, minimal memory, a strict wall-clock timeout, small output and artifact caps, no persistent storage, no customer self-service loops, and an automatic circuit breaker when the project's internal monthly budget is reached. Do not assume provider quota pauses alone are adequate cost controls.
+
+### Remaining blockers — do not implement live adapter yet
+
+- No Vercel account/project/team has been confirmed as available to the user.
+- No access token has been created or approved for storage.
+- The exact SDK/API version, Cloudflare Workers compatibility, firewall policy API, and deletion/reconciliation behavior have not been tested from a Worker runtime.
+- The Hobby plan's current account eligibility and terms for the intended commercial multi-customer platform have not been confirmed.
+- The free quotas are shared monthly limits and do not guarantee sufficient capacity for paying customers.
+- A security review must confirm that provider policy can block metadata/private/link-local destinations and prevent cross-tenant artifact access.
+- The customer experience needs a clear queue/limit message when the free quota is exhausted; no automatic paid fallback is allowed.
+
+### Decision update
+
+Vercel Sandbox is now a **conditional technical candidate** for a future isolated proof from Cloudflare, not an approved production provider. The current implementation remains static-concept only. The next safe code work is to add provider-neutral job/lifecycle interfaces and negative tests using a fake adapter, without credentials, outbound provider calls, real sandbox creation, or customer handoff.
