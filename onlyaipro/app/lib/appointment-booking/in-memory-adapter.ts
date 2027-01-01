@@ -63,9 +63,9 @@ function normalizedSlot(slot: BookingSlot): { start: number; end: number } {
 }
 
 function sameRequest(a: AppointmentBooking, b: CreateBookingInput): boolean {
-  return a.serviceId === b.serviceId &&
-    a.customerName === b.customerName &&
-    a.customerEmail.toLowerCase() === b.customerEmail.toLowerCase() &&
+  return a.serviceId === b.serviceId.trim() &&
+    a.customerName === b.customerName.trim() &&
+    a.customerEmail === b.customerEmail.trim().toLowerCase() &&
     a.businessTimeZone === b.businessTimeZone &&
     a.startAt === new Date(b.startAt).toISOString() &&
     a.endAt === new Date(b.endAt).toISOString();
@@ -94,6 +94,13 @@ export class InMemoryAppointmentAdapter {
 
   async createBooking(input: CreateBookingInput): Promise<AppointmentBooking> {
     const { start, end } = normalizedSlot(input);
+    const now = this.clock().getTime();
+    if (!Number.isFinite(now)) {
+      throw new BookingValidationError("The adapter clock must return a valid date.");
+    }
+    if (start <= now) {
+      throw new BookingValidationError("A booking must start in the future.");
+    }
     if (!/^[A-Za-z0-9._:-]{8,128}$/.test(input.idempotencyKey)) {
       throw new BookingValidationError("A valid idempotency key is required.");
     }
@@ -122,7 +129,7 @@ export class InMemoryAppointmentAdapter {
     });
     if (overlap) throw new BookingConflictError("The requested slot is no longer available.");
 
-    const createdAt = this.clock().toISOString();
+    const createdAt = new Date(now).toISOString();
     const booking: AppointmentBooking = {
       id: `mock-booking-${this.nextId++}`,
       idempotencyKey: input.idempotencyKey,
