@@ -163,8 +163,20 @@ begin
     v_rejected := true;
   end;
   if not v_rejected then raise exception 'Invalid IANA timezone was accepted'; end if;
+
+  v_rejected := false;
+  begin
+    perform public.request_customer_appointment(
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      'consultation', 'staff-1', 'Past Slot', 'past@example.test',
+      'Africa/Tunis', '2020-02-01 13:00:00+00', '2020-02-01 13:30:00+00', 'smoke-key-0006'
+    );
+  exception when invalid_parameter_value then
+    v_rejected := true;
+  end;
+  if not v_rejected then raise exception 'Past appointment request was accepted'; end if;
 end
-$$;
+$;
 
 reset role;
 set local role authenticated;
