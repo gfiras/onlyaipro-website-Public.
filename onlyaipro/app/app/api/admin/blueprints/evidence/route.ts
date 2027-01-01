@@ -2,7 +2,7 @@ import { getBearerToken } from "@/lib/auth-header";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { readBoundedJson } from "@/lib/request-body";
-import { hasCurrentBlueprintDependencies, isFreshEvidence } from "@/lib/blueprint-evidence";
+import { hasCurrentBlueprintDependencies, hasAdminRole, isFreshEvidence } from "@/lib/blueprint-evidence";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -38,7 +38,7 @@ async function authorizedAdmin(request: NextRequest) {
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const { data, error } = await pair.auth.auth.getUser(token);
   if (error || !data.user) return { error: "Invalid session.", status: 401 as const };
-  if (data.user.app_metadata?.role !== "admin") {
+  if (!hasAdminRole(data.user.app_metadata)) {
     return { error: "Administrator access required.", status: 403 as const };
   }
   return { pair, userId: data.user.id };
