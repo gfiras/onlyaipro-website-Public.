@@ -188,6 +188,25 @@ begin
 end
 $;
 
+-- Expired previews can be regenerated through the explicit expired -> building -> ready path.
+update public.solution_previews
+set status = 'expired', updated_at = now()
+where id = '77777777-7777-4777-8777-777777777777';
+
+update public.solution_previews
+set status = 'building', started_at = now(), completed_at = null,
+    preview_url = null, test_report = '{}'::jsonb, failure_code = null,
+    preview_provider = 'static-concept', updated_at = now()
+where id = '77777777-7777-4777-8777-777777777777';
+
+update public.solution_previews
+set status = 'ready',
+    preview_url = 'https://preview.example.test/synthetic-v2',
+    completed_at = now(),
+    expires_at = now() + interval '1 hour',
+    test_report = '{"result":"passed","test_type":"concept_preview_render","synthetic":true}'::jsonb
+where id = '77777777-7777-4777-8777-777777777777';
+
 -- Cross-owner approval must look like a missing proposal and create no project.
 do $
 declare
