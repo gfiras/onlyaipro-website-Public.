@@ -359,12 +359,12 @@ export default function SolutionsPage() {
               </div>}
             </div>}
             {preview.limitations?.length > 0 && <small>{preview.limitations.join(" · ")}</small>}
-            {proposal.status === "selected" && ["not_started","failed","expired"].includes(preview.status) &&
+            {proposal.status === "selected" && (["not_started","failed","expired"].includes(preview.status) || (preview.status === "ready" && (!preview.expires_at || new Date(preview.expires_at).getTime() <= Date.now()))) &&
               <button className="primary-link" type="button" disabled={Boolean(generatingPreviewProposalId) || busy} onClick={() => generatePreview(proposal.id)}>
                 {generatingPreviewProposalId === proposal.id ? t.generatingPreview : t.generatePreview}
               </button>}
             {proposal.status === "selected" && preview.status === "building" && <small>{t.previewBuilding}</small>}
-            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.result === "passed" && (!preview.expires_at || new Date(preview.expires_at).getTime() > Date.now()) && proposal.customer_projects.length === 0 &&
+            {proposal.status === "selected" && preview.status === "ready" && preview.test_report?.result === "passed" && (preview.expires_at && new Date(preview.expires_at).getTime() > Date.now()) && proposal.customer_projects.length === 0 &&
               <button className="primary-link" type="button" disabled={Boolean(approvingProposalId) || busy} onClick={() => approveProposal(proposal.id)}>
                 {approvingProposalId === proposal.id ? t.approving : t.approve}
               </button>}
