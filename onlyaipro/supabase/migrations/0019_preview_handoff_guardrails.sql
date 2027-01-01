@@ -58,6 +58,7 @@ begin
     or (old.status = 'building' and new.status in ('ready','failed','expired'))
     or (old.status = 'failed' and new.status in ('building','expired'))
     or (old.status = 'ready' and new.status = 'expired')
+    or (old.status = 'expired' and new.status = 'building')
   ) then
     raise exception 'Invalid solution preview state transition: % -> %', old.status, new.status
       using errcode = '23514';
