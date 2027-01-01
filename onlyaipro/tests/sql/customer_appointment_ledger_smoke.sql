@@ -27,8 +27,8 @@ end
 $$;
 
 insert into auth.users (id) values
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 
 set local role service_role;
 
@@ -45,7 +45,7 @@ declare
   v_cancel_again jsonb;
 begin
   v_first := public.request_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     'consultation', 'staff-1', 'Synthetic Customer', 'customer@example.test',
     'Africa/Tunis', '2027-02-01 09:00:00+00', '2027-02-01 09:30:00+00', 'smoke-key-0001'
   );
@@ -56,7 +56,7 @@ begin
   end if;
 
   v_replay := public.request_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     'consultation', 'staff-1', 'Synthetic Customer', 'customer@example.test',
     'Africa/Tunis', '2027-02-01 09:00:00+00', '2027-02-01 09:30:00+00', 'smoke-key-0001'
   );
@@ -68,7 +68,7 @@ begin
   v_rejected := false;
   begin
     perform public.request_customer_appointment(
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       'consultation', 'staff-1', 'Different Customer', 'different@example.test',
       'Africa/Tunis', '2027-02-01 09:00:00+00', '2027-02-01 09:30:00+00', 'smoke-key-0001'
     );
@@ -80,7 +80,7 @@ begin
   v_rejected := false;
   begin
     perform public.request_customer_appointment(
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       'consultation', 'staff-1', 'Overlap Customer', 'overlap@example.test',
       'Africa/Tunis', '2027-02-01 09:15:00+00', '2027-02-01 09:45:00+00', 'smoke-key-0002'
     );
@@ -90,14 +90,14 @@ begin
   if not v_rejected then raise exception 'Overlapping appointment request was accepted'; end if;
 
   v_second := public.request_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     'consultation', 'staff-1', 'Second Customer', 'second@example.test',
     'Africa/Tunis', '2027-02-01 10:00:00+00', '2027-02-01 10:30:00+00', 'smoke-key-0003'
   );
   v_second_id := (v_second->'appointment'->>'id')::uuid;
 
   v_other_owner := public.request_customer_appointment(
-    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
     'consultation', 'staff-1', 'Other Owner', 'other@example.test',
     'Africa/Tunis', '2027-02-01 09:00:00+00', '2027-02-01 09:30:00+00', 'other-key-0001'
   );
@@ -108,7 +108,7 @@ begin
   v_rejected := false;
   begin
     perform public.reschedule_customer_appointment(
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', v_id,
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc', v_id,
       '2027-02-01 10:15:00+00', '2027-02-01 10:45:00+00'
     );
   exception when exclusion_violation then
@@ -117,14 +117,14 @@ begin
   if not v_rejected then raise exception 'Reschedule into occupied slot was accepted'; end if;
 
   perform public.reschedule_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', v_id,
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc', v_id,
     '2027-02-01 11:00:00+00', '2027-02-01 11:30:00+00'
   );
 
   v_rejected := false;
   begin
     perform public.cancel_customer_appointment(
-      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', v_id
+      'dddddddd-dddd-4ddd-8ddd-dddddddddddd', v_id
     );
   exception when no_data_found then
     v_rejected := true;
@@ -132,14 +132,14 @@ begin
   if not v_rejected then raise exception 'Cross-owner cancellation did not fail as not found'; end if;
 
   v_cancel := public.cancel_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', v_id
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc', v_id
   );
   if v_cancel->'appointment'->>'status' <> 'cancelled'
      or v_cancel->>'already_cancelled' <> 'false' then
     raise exception 'Cancellation did not record a first cancellation';
   end if;
   v_cancel_again := public.cancel_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', v_id
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc', v_id
   );
   if v_cancel_again->>'already_cancelled' <> 'true' then
     raise exception 'Repeated cancellation was not idempotent';
@@ -147,7 +147,7 @@ begin
 
   -- Cancellation releases the interval for a fresh request.
   perform public.request_customer_appointment(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     'consultation', 'staff-1', 'Replacement Customer', 'replacement@example.test',
     'Africa/Tunis', '2027-02-01 11:00:00+00', '2027-02-01 11:30:00+00', 'smoke-key-0004'
   );
@@ -155,7 +155,7 @@ begin
   v_rejected := false;
   begin
     perform public.request_customer_appointment(
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
       'consultation', 'staff-1', 'Bad Zone', 'badzone@example.test',
       'Mars/Olympus', '2027-02-01 13:00:00+00', '2027-02-01 13:30:00+00', 'smoke-key-0005'
     );
@@ -168,7 +168,7 @@ $$;
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', true);
+select set_config('request.jwt.claim.sub', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', true);
 do $$
 declare v_count integer;
 begin
@@ -179,7 +179,7 @@ begin
 end
 $$;
 
-select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', true);
+select set_config('request.jwt.claim.sub', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', true);
 do $$
 declare v_count integer;
 begin
