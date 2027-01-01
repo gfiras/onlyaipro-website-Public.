@@ -20,6 +20,10 @@ alter table public.solution_blueprint_tests
     )
   );
 
+alter table public.solution_blueprint_tests
+  add constraint solution_blueprint_tests_id_blueprint_unique
+  unique (id, blueprint_id);
+
 create table public.solution_blueprint_test_runs (
   id uuid primary key default gen_random_uuid(),
   blueprint_test_id uuid not null references public.solution_blueprint_tests(id) on delete cascade,
@@ -31,8 +35,6 @@ create table public.solution_blueprint_test_runs (
   tested_at timestamptz not null default now(),
   verification_notes text not null check (char_length(btrim(verification_notes)) >= 30),
   created_at timestamptz not null default now(),
-  constraint solution_blueprint_test_runs_time_check
-    check (tested_at <= now() and tested_at >= now() - interval '90 days'),
   constraint solution_blueprint_test_runs_test_blueprint_fkey
     foreign key (blueprint_test_id, blueprint_id)
     references public.solution_blueprint_tests(id, blueprint_id)
