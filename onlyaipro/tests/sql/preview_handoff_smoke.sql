@@ -335,6 +335,33 @@ begin
 end
 $$;
 
+-- A structural concept preview is not sufficient to authorize customer handoff.
+do $
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    perform public.approve_solution_proposal(
+      '55555555-5555-4555-8555-555555555555',
+      '11111111-1111-4111-8111-111111111111'
+    );
+  exception when sqlstate '55000' then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'A structural concept preview was incorrectly accepted for customer approval';
+  end if;
+  if exists (select 1 from public.customer_projects where proposal_id = '55555555-5555-4555-8555-555555555555') then
+    raise exception 'Concept-only approval created a customer project';
+  end if;
+end
+$;
+
+-- Only a real sandbox acceptance report may authorize customer handoff.
+update public.solution_previews
+set test_report = '{"result":"passed","test_type":"sandbox_acceptance","preview_provider":"static-concept","synthetic":true}'::jsonb
+where id = '77777777-7777-4777-8777-777777777777';
+
 -- Successful approval snapshots the selected scope and is idempotent on retry.
 do $$
 declare
@@ -393,8 +420,15 @@ end
 $$;
 
 -- Service-only execution boundary for the approval RPC.
-do $$
+do $
 begin
+  if exists (
+    select 1 from pg_proc
+    where oid = 'public.approve_solution_proposal(uuid,uuid)'::regprocedure
+      and prosecdef
+  ) then
+    raise exception 'Approval RPC must run as SECURITY INVOKER, not SECURITY DEFINER';
+  end if;
   if has_function_privilege('anon', 'public.approve_solution_proposal(uuid,uuid)', 'EXECUTE') then
     raise exception 'anon unexpectedly has approval RPC execute privilege';
   end if;
