@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
   if (title.length < 3 || description.length < 20 || !locales.has(locale)) {
     return NextResponse.json({ error: "Provide a title, at least 20 characters of detail, and a supported language." }, { status: 400 });
   }
-  if (hasPotentialSensitiveData(description)) {
+  if (hasPotentialSensitiveData([title, description, businessType].join("\\n"))) {
     return NextResponse.json({ error: "Remove personal contact details, patient identifiers, payment details and API secrets. Describe the workflow using synthetic examples only." }, { status: 400 });
   }
 
@@ -134,6 +134,9 @@ export async function PATCH(request: NextRequest) {
   }
   if (!/^[0-9a-f-]{36}$/i.test(requestId) || Object.keys(answers).length < 1) {
     return NextResponse.json({ error: "The request or answers are invalid." }, { status: 400 });
+  }
+  if (hasPotentialSensitiveData(Object.entries(answers).flatMap(([key, value]) => [key, value]).join("\\n"))) {
+    return NextResponse.json({ error: "Remove personal contact details, patient identifiers, payment details and API secrets from your answers. Use synthetic examples only." }, { status: 400 });
   }
 
   const { data: existing, error: lookupError } = await auth.pair.admin.from("customer_requests")
