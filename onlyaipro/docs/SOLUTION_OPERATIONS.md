@@ -56,12 +56,21 @@ If any condition is missing, return a research-needed response. Never fabricate 
 - Do not enable payment, buy vendor subscriptions, activate paid services, sign contracts, or publish to production without the required customer and operator approvals.
 - For healthcare use cases, do not process patient data in the MVP. Obtain a separate compliance and data-processing review before any real health data is considered.
 
+## Test-environment acceptance
+- Use a dedicated non-production Supabase project and a non-production app deployment running the same commit.
+- Create two disposable test users, A and B, and synthetic fixtures owned by A. Never use real customer data.
+- Set the `SUPABASE_TEST_*` environment variables described in `tests/DATABASE_ACCEPTANCE.md` only in the isolated test runner; never commit them or expose them to the browser.
+- Run `npm test` from `onlyaipro/app`. Confirm the tenant integration tests execute rather than skip; record the test summary and environment commit.
+- Verify browser-write denial, account cleanup and logout/login behavior separately. The current automated harness is read-only and does not cover those checks.
+- Do not mark tenant isolation accepted until the two-account test and the separate browser-write checks have evidence.
+
 ## Release sequence
-1. Review PR #14 and wait for the latest full CI run to pass.
-2. Migration 0011 is applied to the dedicated Supabase project. Migration 0012 adds a composite proposal/request ownership constraint and must be explicitly approved before application.
-3. Verify schema, RLS, grants and tenant isolation with two separate test accounts.
-3. Verify table existence, RLS, grants and tenant isolation with two separate test accounts.
-4. Seed one provider/integration pair at a time with official evidence.
-5. Build and test one complete blueprint before enabling quote generation.
-6. Test customer intake, option generation, selection, preview lifecycle and workspace isolation end to end.
-7. Obtain explicit approval before merging any change that triggers external production deployment.
+1. Keep PR #14 unmerged while review and acceptance evidence are collected. Its latest recorded CI run #286 passed.
+2. Migration 0011 is already applied to the dedicated Supabase project. Do not reapply it.
+3. Review Migration 0012 and its preflight results. Apply it only after explicit approval for the live project; then verify the composite owner constraint and test a mismatched-owner insert in a rolled-back transaction.
+4. Complete the two-account acceptance in a separate non-production environment.
+5. Seed one provider/integration pair at a time with official evidence and a successful sandbox test.
+6. Build and test one complete blueprint before enabling quote generation. Approve the OnlyAiPro service rate separately.
+7. Test customer intake, option generation, selection, preview lifecycle and workspace isolation end to end.
+8. Resolve the leaked-password-protection warning after reviewing the effect on sign-in/password-reset policy.
+9. Obtain explicit approval before merging any change that triggers external production deployment.
