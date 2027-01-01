@@ -119,3 +119,35 @@ Before any proof, configure product-level hard caps substantially below provider
 ### Decision update
 
 Vercel Sandbox is now a **conditional technical candidate** for a future isolated proof from Cloudflare, not an approved production provider. The current implementation remains static-concept only. The next safe code work is to add provider-neutral job/lifecycle interfaces and negative tests using a fake adapter, without credentials, outbound provider calls, real sandbox creation, or customer handoff.
+
+## Commercial-use eligibility correction — 2027-01-02
+
+A review of Vercel's current Terms of Service and Sandbox startup guidance changes the earlier free-tier recommendation materially:
+
+- Vercel Terms of Service §4 states that Hobby plan services are for personal or non-commercial use only: https://vercel.com/legal/terms
+- Vercel's Sandbox startup guide explicitly says commercial startup products need Pro or Enterprise: https://blog.vercel.com/kb/guide/startups-on-vercel-sandbox
+- The Sandbox Hobby quotas remain real monthly allowances, but they do **not** grant commercial-use eligibility. Therefore Vercel Hobby is **not eligible for OnlyAiPro's commercial customer workloads**. A commercial Vercel option would require an appropriate paid plan and usage billing, which is outside the currently approved free-budget constraint and requires separate approval.
+- Vercel Egress Firewall is currently described as a private beta; do not assume default-deny egress can be enforced for this project until availability and exact API support are confirmed: https://vercel.com/security/egress-firewall
+
+### Candidate status after correction
+
+| Candidate | Commercial/free-budget status | Next decision |
+|---|---|---|
+| Vercel Sandbox Hobby | **Not eligible** for commercial OnlyAiPro use under published Hobby terms. | Remove as a free commercial candidate. Reconsider only if a paid plan is explicitly approved and cost/security checks pass. |
+| E2B Hobby | $100 one-time credit, then usage billing; published pricing does not itself establish the full contractual right for a multi-tenant commercial SaaS workload. | Terms and acceptable-use confirmation required before selection. No credit card or account setup. |
+| Modal Starter | $30/month compute credit, but usage beyond included compute can incur charges. Pricing alone does not establish commercial SaaS eligibility or isolation/egress suitability. | Obtain terms and verify workload fit; no account or execution. |
+| Cloudflare Containers | Requires Workers Paid ($5/month minimum) plus usage charges. | Technically aligned, but excluded by current free-budget rule unless separately approved. |
+| Daytona Starter | Public pricing advertises free starter credits with card/email verification conditions; credits are not a zero-cost recurring production commitment. | Investigate terms, commercial use, security and post-credit cost before considering. No card or account setup. |
+
+### Revised recommendation
+
+There is currently **no provider verified as both commercially eligible and sustainably free** for OnlyAiPro's multi-tenant customer-code execution. Do not select Vercel Hobby or represent it as a viable commercial free tier. Keep the product on static concept previews and continue provider-neutral contract, security and cost-model work. Any paid option or card verification remains blocked pending explicit approval.
+
+Sources checked 2027-01-02:
+- Vercel Terms: https://vercel.com/legal/terms
+- Vercel Sandbox startup guide: https://blog.vercel.com/kb/guide/startups-on-vercel-sandbox
+- Vercel Egress Firewall: https://vercel.com/security/egress-firewall
+- E2B billing: https://docs.e2b.dev/billing
+- Modal pricing: https://modal.com/pricing
+- Cloudflare Containers pricing: https://developers.cloudflare.com/containers/platform/pricing/
+- Daytona pricing: https://www.daytona.com/pricing
