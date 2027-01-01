@@ -75,8 +75,11 @@ export class InMemoryAppointmentAdapter {
   private readonly bookings = new Map<string, AppointmentBooking>();
   private readonly idempotency = new Map<string, string>();
   private nextId = 1;
+  private readonly clock: () => Date;
 
-  constructor(private readonly now: () => Date = () => new Date()) {}
+  constructor(now: () => Date = () => new Date()) {
+    this.clock = now;
+  }
 
   async getAvailableSlots(candidates: readonly BookingSlot[]): Promise<BookingSlot[]> {
     return candidates.filter((candidate) => {
@@ -119,7 +122,7 @@ export class InMemoryAppointmentAdapter {
     });
     if (overlap) throw new BookingConflictError("The requested slot is no longer available.");
 
-    const createdAt = this.now().toISOString();
+    const createdAt = this.clock().toISOString();
     const booking: AppointmentBooking = {
       id: `mock-booking-${this.nextId++}`,
       idempotencyKey: input.idempotencyKey,
