@@ -65,12 +65,17 @@ If any condition is missing, return a research-needed response. Never fabricate 
 - Do not mark tenant isolation accepted until the two-account test and the separate browser-write checks have evidence.
 
 ## Release sequence
-1. Keep PR #14 unmerged while review and acceptance evidence are collected. Its latest recorded CI run #286 passed.
-2. Migration 0011 is already applied to the dedicated Supabase project. Do not reapply it.
-3. Review Migration 0012 and its preflight results. Apply it only after explicit approval for the live project; then verify the composite owner constraint and test a mismatched-owner insert in a rolled-back transaction.
+1. Keep PR #14 unmerged while review and acceptance evidence are collected. Its latest CI run #290 passed on the current PR head.
+2. Migrations 0011 and 0012 are already applied to the dedicated Supabase project. Do not reapply them.
+3. Migration 0012's unique constraint and composite owner foreign key are present and validated. Its preflight found no orphan proposals or owner mismatches. The negative mismatched-owner insert test remains unexecuted; run it only in a non-production database or a rolled-back transaction with explicit test controls.
 4. Complete the two-account acceptance in a separate non-production environment.
 5. Seed one provider/integration pair at a time with official evidence and a successful sandbox test.
 6. Build and test one complete blueprint before enabling quote generation. Approve the OnlyAiPro service rate separately.
 7. Test customer intake, option generation, selection, preview lifecycle and workspace isolation end to end.
 8. Resolve the leaked-password-protection warning after reviewing the effect on sign-in/password-reset policy.
 9. Obtain explicit approval before merging any change that triggers external production deployment.
+
+
+## Current environment constraint
+- Supabase reports no development branches. The quoted branch price is USD 0.01344 per hour. Do not create one until the user separately approves that recurring cost.
+- Until a no-cost isolated test environment is available, keep the two-account integration harness unexecuted; never point it at the production app or production database.
