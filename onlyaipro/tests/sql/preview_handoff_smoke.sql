@@ -56,6 +56,24 @@ begin
   ) then
     raise exception 'Customer approval audit constraint is missing or unvalidated';
   end if;
+
+  if to_regclass('public.solution_blueprint_test_runs') is null then
+    raise exception 'Blueprint test-run audit table is missing';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'solution_blueprint_tests_pass_requires_audit'
+      and convalidated
+  ) then
+    raise exception 'Blueprint test pass audit constraint is missing or unvalidated';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'solution_blueprint_components_verified_audit_check'
+      and convalidated
+  ) then
+    raise exception 'Blueprint component verification audit constraint is missing or unvalidated';
+  end if;
 end
 $$;
 
@@ -63,6 +81,28 @@ $$;
 insert into auth.users (id) values
   ('11111111-1111-4111-8111-111111111111'),
   ('22222222-2222-4222-8222-222222222222');
+
+insert into public.solution_blueprints (
+  id, slug, business_domain, option_tier, outcome, status, test_status
+) values (
+  '99999999-9999-4999-8999-999999999991',
+  'synthetic-blueprint-evidence',
+  'testing',
+  'starter',
+  'Synthetic blueprint for evidence audit checks.',
+  'draft',
+  'untested'
+);
+
+insert into public.solution_blueprint_tests (
+  id, blueprint_id, test_name, expected_result, status
+) values (
+  '99999999-9999-4999-8999-999999999992',
+  '99999999-9999-4999-8999-999999999991',
+  'Synthetic evidence acceptance test',
+  'The synthetic workflow produces the expected structured output.',
+  'not_run'
+);
 
 insert into public.customer_requests (
   id, user_id, locale, request_title, request_description, ai_processing_consent, status
@@ -98,6 +138,52 @@ values
    '66666666-6666-4666-8666-666666666666',
    '44444444-4444-4444-8444-444444444444',
    '22222222-2222-4222-8222-222222222222');
+
+-- Blueprint test outcomes require a traceable human-attested evidence run.
+insert into public.solution_blueprint_test_runs (
+  blueprint_test_id, blueprint_id, status, actual_result, evidence_url,
+  tested_by, tested_at, verification_notes
+) values (
+  '99999999-9999-4999-8999-999999999992',
+  '99999999-9999-4999-8999-999999999991',
+  'passed',
+  'Synthetic test result confirms the expected structured output.',
+  'https://evidence.example.test/blueprint-test-run',
+  '11111111-1111-4111-8111-111111111111',
+  now(),
+  'Synthetic smoke evidence used only to validate audit persistence and constraints.'
+);
+
+update public.solution_blueprint_tests
+set actual_result = 'Synthetic test result confirms the expected structured output.',
+    status = 'passed',
+    evidence_url = 'https://evidence.example.test/blueprint-test-run',
+    tested_at = now(),
+    tested_by = '11111111-1111-4111-8111-111111111111',
+    verification_notes = 'Synthetic smoke evidence used only to validate audit persistence and constraints.'
+where id = '99999999-9999-4999-8999-999999999992';
+
+do $
+begin
+  if not exists (
+    select 1 from public.solution_blueprint_test_runs
+    where blueprint_test_id = '99999999-9999-4999-8999-999999999992'
+      and status = 'passed'
+      and tested_by = '11111111-1111-4111-8111-111111111111'
+  ) then
+    raise exception 'Blueprint test evidence history was not persisted';
+  end if;
+  if not exists (
+    select 1 from public.solution_blueprint_tests
+    where id = '99999999-9999-4999-8999-999999999992'
+      and status = 'passed'
+      and tested_by = '11111111-1111-4111-8111-111111111111'
+      and evidence_url = 'https://evidence.example.test/blueprint-test-run'
+  ) then
+    raise exception 'Blueprint test summary is missing its audit fields';
+  end if;
+end
+$;
 
 -- A preview cannot become ready without a passing report and completion metadata.
 do $$
