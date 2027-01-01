@@ -95,3 +95,12 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - The performance advisor reports eight foreign keys without covering indexes, including the new proposal/request composite FK. No production index DDL was applied. Prepare and validate an index-only migration in a non-production database before any separately approved live application.
 
 - Proposal generation now rejects repricing after a request has been selected or completed. Selection claims the proposal with a conditional status update before creating a preview, then conditionally transitions the owning request to selected; competing/stale selections are rejected and the pending preview is rolled back.
+
+
+## Latest code validation (2027-01-01, CI #308)
+- CI run `53163236318` passed on code head `e1668d9d404fc4a424b81e9eb2b497c2c36b3c1d`.
+- Unit tests: 20 passed, 0 failed, 6 environment-dependent tests skipped.
+- Playwright E2E: 8 passed, including Arabic/French locale direction and authentication-gated AI consent.
+- Lint, TypeScript, npm audit, Next.js build, Cloudflare Worker bundle build, and Wrangler package validation passed.
+- Latest lifecycle safeguards: requirements can only be edited during intake/clarification; a presented proposal locks requirements. Paid vendor plan amounts must be explicit, finite and positive; missing/zero/invalid values cannot be quoted.
+- This CI validates code/build behavior, not the still-pending two-account database acceptance or a real provider/preview workflow.
