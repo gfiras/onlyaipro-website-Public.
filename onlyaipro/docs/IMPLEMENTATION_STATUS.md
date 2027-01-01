@@ -97,14 +97,18 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Proposal generation now rejects repricing after a request has been selected or completed. Selection claims the proposal with a conditional status update before creating a preview, then conditionally transitions the owning request to selected; competing/stale selections are rejected and the pending preview is rolled back.
 
 
-## Latest code validation (2027-01-01, CI #308)
-- CI run `53163236318` passed on code head `e1668d9d404fc4a424b81e9eb2b497c2c36b3c1d`.
-- Unit tests: 20 passed, 0 failed, 6 environment-dependent tests skipped.
-- Playwright E2E: 8 passed, including Arabic/French locale direction and authentication-gated AI consent.
-- Lint, TypeScript, npm audit, Next.js build, Cloudflare Worker bundle build, and Wrangler package validation passed.
-- Latest lifecycle safeguards: requirements can only be edited during intake/clarification; a presented proposal locks requirements. Paid vendor plan amounts must be explicit, finite and positive; missing/zero/invalid values cannot be quoted.
+## Latest code validation (2027-01-01, CI #312)
+- CI run `53163889847` passed on PR head `cdf40029e75dd0e3c44859b7cb43e9bae302ad3f`.
+- Unit tests: 20 passed, 0 failed, 6 environment-dependent tests skipped. Playwright E2E: 8 passed.
+- Lint, TypeScript, npm audit, Next.js build, Cloudflare Worker bundle build and Wrangler package validation passed.
+- Proposal generation now checks the conditional transition to `proposed` and returns a conflict/error if the request changed concurrently or the transition failed.
+- Requirements are editable only during intake/clarification; presented proposals lock requirements. Paid vendor prices must be explicit, finite and positive.
 - This CI validates code/build behavior, not the still-pending two-account database acceptance or a real provider/preview workflow.
 
+## Foreign-key index migration review (2027-01-01)
+- Migration 0013 contains eight indexes corresponding to all eight current Supabase unindexed-FK findings.
+- Read-only inspection confirmed the proposed index column order matches the live FK column order for all eight constraints.
+- Migration 0013 has NOT been applied. No development branch exists; non-production performance validation remains pending and live DDL still requires separate explicit approval.
 
 ## Prepared foreign-key index remediation (2027-01-01)
 - Added branch-only migration `0013_customer_solution_fk_indexes.sql` with eight indexes corresponding to the current Supabase advisor findings.
