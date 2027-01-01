@@ -26,7 +26,7 @@ A passing report means only that the static concept preview passed its structure
 - No customer-provided URL is fetched or opened by the preview generator.
 - No API keys, provider credentials, or service-role secrets are passed into preview data.
 - Preview creation requires an authenticated owner and a selected proposal.
-- The preview URL is built only from the configured HTTPS site origin.
+- The preview URL is built only from the configured HTTPS site origin. The runtime must have NEXT_PUBLIC_SITE_URL set to the trusted HTTPS application origin; otherwise preview generation fails closed with 503.
 - Preview evidence and limitations are stored with the owner-scoped preview record.
 
 ## Future full-runtime option
