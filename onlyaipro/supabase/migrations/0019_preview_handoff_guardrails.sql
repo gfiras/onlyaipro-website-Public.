@@ -182,7 +182,8 @@ begin
      or v_preview.completed_at is null
      or jsonb_typeof(v_preview.test_report) <> 'object'
      or coalesce(v_preview.test_report ->> 'result', '') <> 'passed'
-     or v_preview.test_report ->> 'preview_provider' is distinct from v_preview.preview_provider
+     or v_preview.preview_provider is distinct from 'sandbox'
+     or v_preview.test_report ->> 'preview_provider' is distinct from 'sandbox'
      or coalesce(v_preview.test_report ->> 'test_type', '') <> 'sandbox_acceptance'
      or v_preview.preview_url is null
      or v_preview.expires_at is null
