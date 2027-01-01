@@ -94,5 +94,7 @@ test("future-dated blueprint verification cannot produce a quote", () => {
 test("obvious personal identifiers and API secrets are rejected from intake", () => {
   assert.equal(hasPotentialSensitiveData("Contact the patient at patient@example.com"), true);
   assert.equal(hasPotentialSensitiveData("api_key=sk-1234567890abcdefghijklmnop"), true);
+  assert.equal(hasPotentialSensitiveData("Contact phone: +216 22 123 456"), true);
+  assert.equal(hasPotentialSensitiveData("رقم الهاتف: +216 22 123 456"), true);
   assert.equal(hasPotentialSensitiveData("Build a clinic appointment workflow without patient data"), false);
 });
