@@ -96,7 +96,7 @@ A multilingual customer page at `/appointments` provides sign-in/sign-up, creati
 
 This is a request-ledger interface only. It does not yet offer provider availability lookup, calendar OAuth, outbound email/SMS/WhatsApp, staff scheduling, payment collection, or customer-facing confirmations. The workspace and its API depend on migration 0021 and must not be enabled in production until that migration and the complete deployment plan receive separate approval.
 
-## 9. Delivery phases
+## 10. Delivery phases
 
 1. **Catalog preparation:** add provider candidates as unverified/draft records only after the underlying catalog tool records and official metadata have been reviewed.
 2. **Non-production adapter:** implement the interface and mocked tests without production OAuth credentials.
