@@ -10,6 +10,8 @@ on:
     branches: ["main", "feature/onlyaipro-discovery-foundation", "onlyaipro-release-candidate"]
     paths:
       - "onlyaipro/app/**"
+      - "onlyaipro/supabase/**"
+      - "onlyaipro/tests/**"
       - ".github/workflows/onlyaipro-ci.yml"
 permissions:
   contents: write
