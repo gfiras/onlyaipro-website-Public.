@@ -34,12 +34,12 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 
 ## Latest live database audit (read-only, 2027-01-01)
 - Project status is `ACTIVE_HEALTHY`, PostgreSQL 17.
-- Migration history includes `customer_solution_lifecycle` (0011); it does not include Migration 0012.
+- Migration history includes `customer_solution_lifecycle` (0011) and `proposal_request_owner_integrity` (0012, version `20270101125104`).
 - All 10 Solution Studio customer/internal tables inspected have RLS enabled.
 - Customer lifecycle tables have authenticated SELECT policies scoped to `auth.uid()`; proposal line-item reads are scoped through the owning proposal.
 - The authenticated role has SELECT only on customer lifecycle tables; the internal integration registry, blueprints, blueprint tests and service-rate tables have no anon/authenticated table grants. `service_role` has server-side privileges.
 - The live data counts are currently zero for customer requests, proposals, previews, projects, integration registry entries, solution blueprints and active verified service rates. This is a clean, empty starting point, not evidence of a completed customer journey.
-- Migration 0012's target constraints are absent, as expected. The read-only preflight found no existing proposal/request owner mismatches and no duplicate request-owner pairs; with zero customer records, this is only a structural preflight, not a substitute for post-migration validation.
+- Before applying Migration 0012, the read-only preflight found no null or duplicate request keys, orphan proposals, or proposal/request owner mismatches. Post-apply checks confirm the new constraints are present and validated.
 - Supabase security advisor reports one warning: leaked-password protection is disabled. No auth setting was changed during this audit.
 
 ## Latest security hardening
@@ -58,7 +58,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 
 ## Release and spending boundaries
 - PR #14 is the solution-first product foundation. CI is green, but database-backed two-account acceptance and the remaining product gates are not complete.
-- Migration 0011 is already applied; do not reapply it. Migration 0012 remains pending explicit approval.
+- Migrations 0011 and 0012 are already applied; do not reapply either.
 - Do not enable a paid AI provider, purchase vendor services, activate payment, sign contracts, merge PR #14, or deploy externally without separate explicit approval.
 - Do not use real patient data in prototypes or previews.
 - PR #13 affects production deployment ordering; merging it also requires explicit operator approval.
@@ -68,7 +68,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - The current 13-tool registry is mostly AI software. It is not yet a sufficiently broad SaaS/communications/booking/infrastructure catalog for real-world business systems.
 - Existing published tool records have the `provider_kind` column (default `ai_tool`); classifications still need review before introducing non-AI providers.
 - No sandbox execution runner, real integration credentials, payment gateway, or production orchestration has been activated.
-- The customer portfolio API and UI are coded and their required lifecycle schema is present. Database-level proposal/request owner integrity is addressed in pending Migration 0012; end-to-end two-account tenant-isolation testing remains to be completed.
+- The customer portfolio API and UI are coded and their required lifecycle schema is present. Database-level proposal/request owner integrity is enforced by the applied composite foreign key; end-to-end two-account tenant-isolation testing remains to be completed.
 
 
 ## Latest follow-up verification (2027-01-01)
