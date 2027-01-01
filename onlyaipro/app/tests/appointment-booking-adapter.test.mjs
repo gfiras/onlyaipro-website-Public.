@@ -75,6 +75,17 @@ test("overlapping bookings are rejected while adjacent bookings are allowed", as
   assert.equal(adjacent.status, "confirmed");
 });
 
+test("concurrent overlapping mock requests allow only one booking", async () => {
+  const store = adapter();
+  const results = await Promise.allSettled([
+    store.createBooking(input({ idempotencyKey: "booking-concurrent-0001" })),
+    store.createBooking(input({ idempotencyKey: "booking-concurrent-0002" }))
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected" &&
+    result.reason instanceof BookingConflictError).length, 1);
+});
+
 test("availability returns only candidates that do not overlap confirmed bookings", async () => {
   const store = adapter();
   await store.createBooking(input());
