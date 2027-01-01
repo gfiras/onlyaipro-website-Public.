@@ -87,3 +87,9 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - The live Supabase auth advisor warning for leaked-password protection remains unresolved. Do not claim this setting is enabled.
 - Current product blockers remain: no verified integrations, no verified solution blueprints, no approved OnlyAiPro service rates, no sandbox runner, no live model provider and no payment gateway. The quote engine must continue returning research-needed until those inputs are verified.
 - Do not merge PR #14, merge PR #13, publish the Worker, change DNS, activate paid services or configure payment without separate explicit approval.
+
+
+## Latest Supabase advisor review (2027-01-01)
+- Security, performance and health advisor checks completed. The only security warning is leaked-password protection disabled.
+- The advisor reports 12 RLS-enabled tables without policies. Read-only privilege inspection confirms the affected internal, audit and unused session/history tables have no `anon` or `authenticated` table privileges; their no-policy RLS posture is intentional deny-by-default, not public access.
+- The performance advisor reports eight foreign keys without covering indexes, including the new proposal/request composite FK. No production index DDL was applied. Prepare and validate an index-only migration in a non-production database before any separately approved live application.
