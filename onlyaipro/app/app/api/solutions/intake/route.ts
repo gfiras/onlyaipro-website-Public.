@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateClarificationQuestions } from "@/lib/ai-provider";
-import { hasPotentialSensitiveData, type Locale } from "@/lib/solution-architect";
+import { canEditRequestRequirements, hasPotentialSensitiveData, type Locale } from "@/lib/solution-architect";
 
 const locales = new Set<Locale>(["en", "fr", "ar"]);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -142,11 +142,17 @@ export async function PATCH(request: NextRequest) {
   const { data: existing, error: lookupError } = await auth.pair.admin.from("customer_requests")
     .select("id,requirements,status").eq("id", requestId).eq("user_id", auth.user.id).maybeSingle();
   if (lookupError || !existing) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  if (!canEditRequestRequirements(existing.status)) {
+    return NextResponse.json({ error: "This request can no longer be changed after preview, selection, execution, delivery, or archiving." }, { status: 409 });
+  }
 
-  const { error } = await auth.pair.admin.from("customer_requests")
+  const { data: updated, error } = await auth.pair.admin.from("customer_requests")
     .update({ requirements: answers, status: "clarifying", updated_at: new Date().toISOString() })
-    .eq("id", requestId).eq("user_id", auth.user.id);
+    .eq("id", requestId).eq("user_id", auth.user.id)
+    .in("status", ["intake", "clarifying", "proposed"])
+    .select("id").maybeSingle();
   if (error) return NextResponse.json({ error: "Could not save your answers." }, { status: 500 });
+  if (!updated) return NextResponse.json({ error: "This request changed state and can no longer be edited." }, { status: 409 });
 
   return NextResponse.json({
     ok: true,
