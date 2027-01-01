@@ -10,6 +10,7 @@ const clean = (value: unknown, max: number) =>
 const validUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const validHttps = (value: string) => {
+  if (!value.startsWith("https://")) return false;
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password;
