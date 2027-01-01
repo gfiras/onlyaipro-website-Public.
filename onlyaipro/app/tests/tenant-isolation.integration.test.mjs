@@ -195,3 +195,106 @@ integrationTest("tenant isolation: authenticated browser clients cannot write li
     assert.equal(error.code, "42501", `${label} should fail with PostgreSQL permission denied`);
   }
 });
+
+
+integrationTest("appointment requests: authenticated owner can create, replay, reschedule, and cancel; another account cannot access them", async () => {
+  const accountA = await signedInClient(env.emailA, env.passwordA);
+  const accountB = await signedInClient(env.emailB, env.passwordB);
+  const [{ data: sessionA }, { data: sessionB }] = await Promise.all([
+    accountA.auth.getSession(),
+    accountB.auth.getSession()
+  ]);
+  const tokenA = sessionA.session.access_token;
+  const tokenB = sessionB.session.access_token;
+  const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  start.setUTCMinutes(0, 0, 0);
+  const end = new Date(start.getTime() + 30 * 60 * 1000);
+  const appointmentInput = {
+    service_code: "consultation",
+    resource_key: "tenant-isolation-e2e-resource",
+    customer_name: "Synthetic Appointment Customer",
+    customer_email: "appointment-e2e@example.test",
+    business_time_zone: "Africa/Tunis",
+    starts_at: start.toISOString(),
+    ends_at: end.toISOString(),
+    idempotency_key: `tenant-e2e-${Date.now()}`,
+    booking_consent: true
+  };
+
+  const createdResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+    body: JSON.stringify(appointmentInput)
+  });
+  assert.equal(createdResponse.status, 201, "Account A should create an appointment request");
+  const createdPayload = await createdResponse.json();
+  const appointmentId = createdPayload.appointment?.id;
+  assert.ok(appointmentId, "The API should return the new appointment ID");
+  assert.equal(createdPayload.appointment.status, "requested", "A request must not be represented as externally confirmed");
+  assert.ok(createdPayload.appointment.booking_consent_at, "Explicit booking consent timestamp must be recorded");
+
+  const replayResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+    body: JSON.stringify(appointmentInput)
+  });
+  assert.equal(replayResponse.status, 200, "An identical retry should be idempotent");
+  const replayPayload = await replayResponse.json();
+  assert.equal(replayPayload.appointment.id, appointmentId);
+
+  const overlapResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...appointmentInput,
+      idempotency_key: `tenant-e2e-overlap-${Date.now()}`,
+      starts_at: new Date(start.getTime() + 10 * 60 * 1000).toISOString(),
+      ends_at: new Date(end.getTime() + 10 * 60 * 1000).toISOString()
+    })
+  });
+  assert.equal(overlapResponse.status, 409, "An overlapping request for the same resource must be rejected");
+
+  const ownerListResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.equal(ownerListResponse.status, 200);
+  const ownerList = await ownerListResponse.json();
+  assert.ok(ownerList.appointments.some((item) => item.id === appointmentId));
+
+  const otherListResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    headers: { Authorization: `Bearer ${tokenB}` }
+  });
+  assert.equal(otherListResponse.status, 200);
+  const otherList = await otherListResponse.json();
+  assert.equal(otherList.appointments.some((item) => item.id === appointmentId), false,
+    "Account B must not see Account A appointment requests");
+
+  const crossOwnerCancel = await fetch(new URL(`/api/appointments/${appointmentId}`, env.appUrl), {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${tokenB}` }
+  });
+  assert.equal(crossOwnerCancel.status, 404, "Account B must not cancel Account A appointment requests");
+
+  const rescheduledStart = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+  const rescheduledEnd = new Date(end.getTime() + 2 * 60 * 60 * 1000);
+  const rescheduleResponse = await fetch(new URL(`/api/appointments/${appointmentId}`, env.appUrl), {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${tokenA}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ starts_at: rescheduledStart.toISOString(), ends_at: rescheduledEnd.toISOString() })
+  });
+  assert.equal(rescheduleResponse.status, 200, "Account A should reschedule its own request");
+
+  const cancelResponse = await fetch(new URL(`/api/appointments/${appointmentId}`, env.appUrl), {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  assert.equal(cancelResponse.status, 200, "Account A should cancel its own request");
+  const cancelPayload = await cancelResponse.json();
+  assert.equal(cancelPayload.appointment.status, "cancelled");
+
+  const finalListResponse = await fetch(new URL("/api/appointments", env.appUrl), {
+    headers: { Authorization: `Bearer ${tokenA}` }
+  });
+  const finalList = await finalListResponse.json();
+  assert.equal(finalList.appointments.find((item) => item.id === appointmentId)?.status, "cancelled");
+});
