@@ -78,6 +78,7 @@ export async function generateClarificationQuestions(input: Input): Promise<Resu
         response_format: { type: "json_object" }
       }),
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(10_000)
     });
     if (!response.ok) return { questions: fallback, mode: "guided_intake" };
