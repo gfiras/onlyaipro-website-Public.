@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getClarifyingQuestions, estimateBlueprintQuote, getQuoteReadiness, hasPotentialSensitiveData } from "../lib/solution-architect.ts";
+import { canEditRequestRequirements, canGenerateProposals, getClarifyingQuestions, estimateBlueprintQuote, getQuoteReadiness, hasPotentialSensitiveData } from "../lib/solution-architect.ts";
 
 const completeBlueprint = {
   id: "blueprint-1",
@@ -99,4 +99,22 @@ test("obvious personal identifiers and API secrets are rejected from intake", ()
   assert.equal(hasPotentialSensitiveData("Contact phone: +216 22 123 456"), true);
   assert.equal(hasPotentialSensitiveData("رقم الهاتف: +216 22 123 456"), true);
   assert.equal(hasPotentialSensitiveData("Build a clinic appointment workflow without patient data"), false);
+});
+
+
+test("request edits are blocked after preview, selection, execution, delivery and archiving", () => {
+  for (const status of ["preview", "selected", "in_progress", "delivered", "archived"]) {
+    assert.equal(canEditRequestRequirements(status), false, `${status} must be immutable through intake`);
+  }
+  for (const status of ["intake", "clarifying", "proposed"]) {
+    assert.equal(canEditRequestRequirements(status), true, `${status} can accept requirement changes`);
+  }
+});
+
+test("proposal generation is limited to intake and clarification states", () => {
+  for (const status of ["preview", "proposed", "selected", "in_progress", "delivered", "archived"]) {
+    assert.equal(canGenerateProposals(status), false, `${status} must not be repriced`);
+  }
+  assert.equal(canGenerateProposals("intake"), true);
+  assert.equal(canGenerateProposals("clarifying"), true);
 });
