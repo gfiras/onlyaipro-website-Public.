@@ -40,3 +40,16 @@ test("rejects oversized declared content length before reading", async () => {
   });
   assert.equal(await readBoundedJson(request, 1024), null);
 });
+
+
+test("reads bounded JSON from a provider response", async () => {
+  const response = new Response(JSON.stringify({ choices: [] }), {
+    headers: { "content-type": "application/json" }
+  });
+  assert.deepEqual(await readBoundedJson(response, 128), { choices: [] });
+});
+
+test("rejects oversized provider responses", async () => {
+  const response = new Response(JSON.stringify({ data: "x".repeat(256) }));
+  assert.equal(await readBoundedJson(response, 64), null);
+});
