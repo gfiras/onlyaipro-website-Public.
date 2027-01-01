@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   const value = body as Record<string, unknown>;
   const start = typeof value.starts_at === "string" ? Date.parse(value.starts_at) : Number.NaN;
   const end = typeof value.ends_at === "string" ? Date.parse(value.ends_at) : Number.NaN;
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+  if (!Number.isFinite(start) || start <= Date.now() || !Number.isFinite(end) || end <= start) {
     return NextResponse.json({ error: "Provide a valid appointment start and end time." }, { status: 400 });
   }
 
