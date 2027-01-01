@@ -15,8 +15,11 @@ export class InMemorySandboxLifecycleProvider implements SandboxLifecycleProvide
   private readonly jobs = new Map<string, SandboxJob>();
   private readonly idempotency = new Map<string, string>();
   private sequence = 0;
+  private readonly clock: () => Date;
 
-  constructor(private readonly clock: () => Date = () => new Date()) {}
+  constructor(clock: () => Date = () => new Date()) {
+    this.clock = clock;
+  }
 
   async create(input: CreateSandboxJobInput): Promise<SandboxJob> {
     validateCreateInput(input);
