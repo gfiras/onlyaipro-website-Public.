@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "A trusted HTTPS site origin is required before generating customer previews." }, { status: 503 });
   }
 
-  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return NextResponse.json({ error: "Sign in before generating a preview." }, { status: 401 });
   const { data: authData, error: authError } = await pair.auth.auth.getUser(token);
   if (authError || !authData.user) return NextResponse.json({ error: "Your session is invalid." }, { status: 401 });
