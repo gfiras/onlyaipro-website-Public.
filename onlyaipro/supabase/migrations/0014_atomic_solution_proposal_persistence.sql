@@ -20,9 +20,9 @@ declare
   v_result jsonb := '[]'::jsonb;
 begin
   if p_request_id is null or p_user_id is null
-     or jsonb_typeof(p_proposals) <> 'array'
-     or jsonb_array_length(p_proposals) < 1
-     or jsonb_array_length(p_proposals) > 3 then
+     or jsonb_typeof(p_proposals) is distinct from 'array'
+     or coalesce(jsonb_array_length(p_proposals), 0) < 1
+     or coalesce(jsonb_array_length(p_proposals), 0) > 3 then
     raise exception 'Invalid proposal persistence input' using errcode = '22023';
   end if;
 
@@ -42,9 +42,10 @@ begin
 
   for v_option in select value from jsonb_array_elements(p_proposals)
   loop
-    if v_option->>'option_key' not in ('starter', 'balanced', 'advanced')
-       or jsonb_typeof(v_option->'lines') <> 'array'
-       or jsonb_array_length(v_option->'lines') < 1 then
+    if v_option->>'option_key' is null
+       or v_option->>'option_key' not in ('starter', 'balanced', 'advanced')
+       or jsonb_typeof(v_option->'lines') is distinct from 'array'
+       or coalesce(jsonb_array_length(v_option->'lines'), 0) < 1 then
       raise exception 'Invalid proposal option or line items' using errcode = '22023';
     end if;
 
@@ -83,9 +84,9 @@ begin
       estimated_days_min = excluded.estimated_days_min,
       estimated_days_max = excluded.estimated_days_max,
       currency = excluded.currency,
-      total_setup_amount = null,
-      recurring_monthly_amount = null,
-      annual_billed_total = null,
+      total_setup_amount = excluded.total_setup_amount,
+      recurring_monthly_amount = excluded.recurring_monthly_amount,
+      annual_billed_total = excluded.annual_billed_total,
       cost_status = 'needs_verification',
       assumptions = excluded.assumptions,
       exclusions = excluded.exclusions,
