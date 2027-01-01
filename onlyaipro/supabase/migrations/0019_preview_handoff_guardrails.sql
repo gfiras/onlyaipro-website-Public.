@@ -146,7 +146,7 @@ create or replace function public.approve_solution_proposal(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
@@ -183,7 +183,7 @@ begin
      or jsonb_typeof(v_preview.test_report) <> 'object'
      or coalesce(v_preview.test_report ->> 'result', '') <> 'passed'
      or v_preview.test_report ->> 'preview_provider' is distinct from v_preview.preview_provider
-     or coalesce(v_preview.test_report ->> 'test_type', '') not in ('concept_preview_structure','sandbox_acceptance')
+     or coalesce(v_preview.test_report ->> 'test_type', '') <> 'sandbox_acceptance'
      or v_preview.preview_url is null
      or v_preview.expires_at is null
      or v_preview.expires_at <= now() then
