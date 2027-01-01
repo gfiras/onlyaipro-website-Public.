@@ -62,18 +62,42 @@ function normalizedSlot(slot: BookingSlot): { start: number; end: number } {
   return { start, end };
 }
 
-function sameRequest(a: AppointmentBooking, b: CreateBookingInput): boolean {
-  return a.serviceId === b.serviceId.trim() &&
-    a.customerName === b.customerName.trim() &&
-    a.customerEmail === b.customerEmail.trim().toLowerCase() &&
-    a.businessTimeZone === b.businessTimeZone &&
-    a.startAt === new Date(b.startAt).toISOString() &&
-    a.endAt === new Date(b.endAt).toISOString();
+type NormalizedBookingRequest = {
+  serviceId: string;
+  customerName: string;
+  customerEmail: string;
+  businessTimeZone: string;
+  startAt: string;
+  endAt: string;
+};
+
+function normalizedRequest(input: CreateBookingInput): NormalizedBookingRequest {
+  return {
+    serviceId: input.serviceId.trim(),
+    customerName: input.customerName.trim(),
+    customerEmail: input.customerEmail.trim().toLowerCase(),
+    businessTimeZone: input.businessTimeZone,
+    startAt: new Date(input.startAt).toISOString(),
+    endAt: new Date(input.endAt).toISOString()
+  };
+}
+
+function sameRequest(a: NormalizedBookingRequest, b: CreateBookingInput): boolean {
+  const normalized = normalizedRequest(b);
+  return a.serviceId === normalized.serviceId &&
+    a.customerName === normalized.customerName &&
+    a.customerEmail === normalized.customerEmail &&
+    a.businessTimeZone === normalized.businessTimeZone &&
+    a.startAt === normalized.startAt &&
+    a.endAt === normalized.endAt;
 }
 
 export class InMemoryAppointmentAdapter {
   private readonly bookings = new Map<string, AppointmentBooking>();
-  private readonly idempotency = new Map<string, string>();
+  private readonly idempotency = new Map<string, {
+    bookingId: string;
+    request: NormalizedBookingRequest;
+  }>();
   private nextId = 1;
   private readonly clock: () => Date;
 
@@ -105,11 +129,11 @@ export class InMemoryAppointmentAdapter {
       throw new BookingValidationError("A valid IANA business time zone is required.");
     }
 
-    const existingId = this.idempotency.get(input.idempotencyKey);
-    if (existingId) {
-      const existing = this.bookings.get(existingId);
+    const existingRecord = this.idempotency.get(input.idempotencyKey);
+    if (existingRecord) {
+      const existing = this.bookings.get(existingRecord.bookingId);
       if (!existing) throw new BookingConflictError("Idempotency record is inconsistent.");
-      if (!sameRequest(existing, input)) {
+      if (!sameRequest(existingRecord.request, input)) {
         throw new BookingConflictError("Idempotency key was already used for a different booking.");
       }
       return { ...existing };
@@ -144,7 +168,10 @@ export class InMemoryAppointmentAdapter {
       createdAt
     };
     this.bookings.set(booking.id, booking);
-    this.idempotency.set(input.idempotencyKey, booking.id);
+    this.idempotency.set(input.idempotencyKey, {
+      bookingId: booking.id,
+      request: normalizedRequest(input)
+    });
     return { ...booking };
   }
 
