@@ -1,6 +1,6 @@
 # OnlyAiPro implementation status
 
-Last reviewed: 2027-01-01 (CI run #302; PR head `5c2bd33`)
+Last reviewed: 2027-01-01 (CI run #330; PR head `7376f2e8`)
 
 ## Existing discovery foundation
 - Dedicated Supabase project `onlyaipro` in Frankfurt, isolated from other projects.
@@ -124,3 +124,14 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Disposable database validation run #321 passed the atomic proposal/selection smoke suite. Run #322 passed the added two-owner RLS visibility assertions. Subsequent hardening added malformed-JSON validation and a named SQL block delimiter; the latest CI run on the current branch head is still being validated and must be checked before calling the latest code green.
 - The ephemeral PostgreSQL tests do not replace full HTTP-level two-account tests against a non-production Supabase project. No Supabase development branch has been created.
 - Migrations `0013_customer_solution_fk_indexes.sql` and `0014_atomic_solution_proposal_persistence.sql` remain unapplied to hosted Supabase. No hosted DDL, PR merge, production deployment, payment activation or paid provider configuration was performed.
+
+
+## Latest verification checkpoint (2027-01-01, CI run #330)
+- GitHub Actions run `53169653309` completed successfully on PR #14 head `7376f2e8b4d10444933b2e6d2ab29116d9a3f030`.
+- Both jobs passed: the application build job (install, lint, typecheck, unit tests, dependency advisories, npm audit, Next.js build, Cloudflare Worker bundle, Wrangler validation and Playwright E2E) and the disposable PostgreSQL migration-smoke job.
+- The disposable PostgreSQL job applied repository migrations 0001–0014 in order and passed the atomic proposal/selection SQL smoke tests, including malformed payload rejection, rollback, ownership checks, service-role RPC grants, payment-disabled behavior and two-owner RLS visibility.
+- This is isolated CI evidence only. It does not apply migrations 0013/0014 to hosted Supabase and does not replace the pending HTTP-level two-account acceptance test against a non-production Supabase project.
+- Hosted Supabase migration history currently ends at migration 0012 (version `20270101125104`). Migrations 0013 and 0014 remain unapplied and must not be applied to the hosted project without separate explicit approval.
+- PR #14 remains open, not merged, and was reported mergeable at this checkpoint. No production deployment, payment activation, paid provider setup or purchase was performed.
+- The current Supabase security issue check reports one warning: leaked-password protection is disabled. This is an Auth project setting; it was not changed during this work. Enable and verify it through the Supabase Auth security settings before production release.
+- The live Solution Studio tables have no customer records, proposals, previews or projects yet. The blueprint library, verified integration registry and approved service price book are also empty, so quote generation must continue to refuse unsupported proposals.
