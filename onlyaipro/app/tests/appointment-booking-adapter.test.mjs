@@ -124,6 +124,11 @@ test("rescheduling moves a booking and rejects overlap or cancelled records", as
   assert.equal(moved.id, booking.id);
   assert.equal(moved.startAt, "2027-01-03T11:00:00.000Z");
 
+  const replayAfterReschedule = await store.createBooking(input());
+  assert.equal(replayAfterReschedule.id, booking.id);
+  assert.equal(replayAfterReschedule.startAt, "2027-01-03T11:00:00.000Z",
+    "A create retry must return the current record without comparing against mutable booking fields");
+
   await assert.rejects(
     store.rescheduleBooking(booking.id, {
       startAt: "2027-01-03T10:15:00.000Z",
