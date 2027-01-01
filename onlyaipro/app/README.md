@@ -12,7 +12,7 @@ Standalone Next.js App Router application, isolated from the existing MarginOS p
 ## Validation
 - `npm run lint` — ESLint.
 - `npm run typecheck` — TypeScript validation.
-- `npm run test` — recommendation scoring regression tests.
+- `npm run test` — unit and regression tests, including quote-readiness, intake privacy screening and optional database tenant-isolation tests (the latter skip unless isolated test credentials and fixtures are configured).
 - `npm run test:e2e` — Playwright route smoke tests and axe accessibility check (requires a production build and Chromium).
 - `npm audit` — dependency security audit.
 - `npm run build` — standard Next.js production build.
@@ -22,7 +22,7 @@ Standalone Next.js App Router application, isolated from the existing MarginOS p
 ## Implemented MVP
 - English, French and Arabic discovery landing page with RTL handling.
 - Twelve live categories and localized taxonomy.
-- Thirteen published AI tool listings with English/French/Arabic profile copy, official evidence, 41 verified free/paid plan records and 16 official pricing sources.
+- Thirteen published AI tool listings with English/French/Arabic profile copy, official evidence, 41 pricing records and 16 official pricing sources. Recheck provider pricing and availability before relying on commercial details.
 - Task-oriented discovery API with hard task eligibility, transparent relevance scoring and evidence freshness.
 - Tool detail, category, comparison, guides and about pages.
 - Public browser access uses only the Supabase publishable key.
@@ -45,3 +45,11 @@ US list pricing is displayed with billing period, per-seat units, annual equival
 - Verify the deployed domain, TLS, admin login, monitoring, backups, rate limits and retention scheduling before broad public promotion.
 
 Never place Supabase service-role keys in `NEXT_PUBLIC_*` variables or browser code. The production deployment workflow targets only the dedicated `onlyaipro` Worker and the `onlyaipro.com` custom domain. Do not deploy this app into MarginOS or change the MarginOS Supabase project.
+
+
+## Solution Studio status
+- Customer intake, clarification, proposal readiness gates, selection/preview state and private portfolio APIs are implemented in the current feature branch.
+- The live dedicated Supabase project has the Solution Studio schema, owner-scoped RLS and Migration 0012 composite proposal/request ownership constraints applied.
+- Quote generation intentionally remains blocked until verified provider integrations, solution blueprints, current vendor prices and an approved OnlyAiPro service rate exist.
+- Two-account tenant-isolation tests require disposable accounts, synthetic fixture IDs and a non-production app/database. Never run the harness against production.
+- CI run #299 passed on the current code head: 17 unit tests passed, 6 environment-dependent tests skipped and 8 Playwright E2E tests passed. PR #14 is still open and unmerged; no production deployment has been performed.

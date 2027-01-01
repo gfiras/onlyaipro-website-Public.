@@ -45,3 +45,31 @@ test("Arabic locale switches document language and direction", async ({ page }) 
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
+
+
+test("Solution Studio explains the customer-first intake and privacy boundary", async ({ page }) => {
+  await page.goto("/solutions");
+  await expect(page.getByRole("heading", { name: /Start with the outcome you need/i })).toBeVisible();
+  await expect(page.getByText(/Privacy note: do not enter real patient records/i)).toBeVisible();
+  await expect(page.getByText(/does not yet generate a final quote/i)).toBeVisible();
+});
+
+
+test("Solution Studio keeps Arabic and French page language and direction explicit", async ({ page }) => {
+  await page.goto("/solutions?locale=ar");
+  const main = page.locator("main.solution-page");
+  await expect(main).toHaveAttribute("lang", "ar");
+  await expect(main).toHaveAttribute("dir", "rtl");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("ابدأ بالنتيجة");
+
+  await page.getByRole("combobox", { name: "اللغة" }).selectOption("fr");
+  await expect(main).toHaveAttribute("lang", "fr");
+  await expect(main).toHaveAttribute("dir", "ltr");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("Commencez par le résultat");
+});
+
+test("AI processing consent is not requested before customer authentication", async ({ page }) => {
+  await page.goto("/solutions");
+  await expect(page.getByRole("heading", { name: /Sign in or create an account/i })).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+});
