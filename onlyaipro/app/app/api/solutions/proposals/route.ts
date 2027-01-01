@@ -94,9 +94,12 @@ export async function POST(request: NextRequest) {
   }
 
   const { data: customerRequest, error: requestError } = await auth.pair.admin.from("customer_requests")
-    .select("id,user_id,request_title,request_description,business_type,locale,requirements")
+    .select("id,user_id,request_title,request_description,business_type,locale,requirements,status")
     .eq("id", body.request_id).eq("user_id", auth.user.id).maybeSingle();
   if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  if (["selected", "delivered", "maintenance", "archived"].includes(customerRequest.status)) {
+    return NextResponse.json({ error: "This request already has a selected or completed solution and cannot be repriced." }, { status: 409 });
+  }
 
   const { data: blueprints, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
     .select("id,slug,business_domain,option_tier,outcome,status,test_status,last_tested_at,estimated_days_min,estimated_days_max,solution_blueprint_translations(locale,title,summary),solution_blueprint_components(id,component_role,verification,source_url,integration_method,tool_integrations!solution_blueprint_components_integration_tool_fkey(id,integration_name,status,docs_url,last_tested_at,test_evidence_url,supports_actions),tools(id,slug,status,verification,tool_translations(locale,name),tool_sources(source_url,reliability,checked_at,supports_claims),pricing_plans(id,plan_name,pricing,amount,currency,billing_interval,verification,active))),solution_blueprint_tests(id,status,tested_at,evidence_url,actual_result")
