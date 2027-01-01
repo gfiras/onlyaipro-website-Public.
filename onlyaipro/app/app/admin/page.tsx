@@ -122,7 +122,7 @@ function AdminContent() {
     <span className="kicker">{locale === "ar" ? "مساحة عمل خاصة" : locale === "fr" ? "ESPACE PRIVÉ" : "PRIVATE WORKSPACE"}</span>
     <h1>{t.title}</h1>
     <p className="lead">{t.lead}</p>
-    {session && isAdmin && <p><Link href="/admin/solutions">Open Solution Studio blueprint library →</Link> · <Link href="/admin/integrations">Open integration registry →</Link></p>}
+    {session && isAdmin && <p><Link href="/admin/solutions">Open Solution Studio blueprint library →</Link> · <Link href="/admin/integrations">Open integration registry →</Link> · <Link href="/admin/service-rates">Open service price book →</Link></p>}
     {!session ? <form className="admin-form detail-panel" onSubmit={signIn}>
       <h2>{t.signin}</h2>
       <label>{t.email}<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
