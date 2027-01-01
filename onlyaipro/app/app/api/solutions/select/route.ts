@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { readBoundedJson } from "@/lib/request-body";
 
 function getClients() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -20,8 +21,7 @@ export async function POST(request: NextRequest) {
   const { data: authData, error: authError } = await clients.auth.auth.getUser(token);
   if (authError || !authData.user) return NextResponse.json({ error: "Invalid session." }, { status: 401 });
 
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  const body = await readBoundedJson(request, 1_024);
   if (!body || typeof body !== "object" || Array.isArray(body) || typeof (body as Record<string, unknown>).proposal_id !== "string") {
     return NextResponse.json({ error: "A valid proposal_id is required." }, { status: 400 });
   }
