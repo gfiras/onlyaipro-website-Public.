@@ -39,11 +39,11 @@ export type SandboxLifecycleErrorCode =
   | "IDEMPOTENCY_CONFLICT";
 
 export class SandboxLifecycleError extends Error {
-  constructor(
-    public readonly code: SandboxLifecycleErrorCode,
-    message: string
-  ) {
+  public readonly code: SandboxLifecycleErrorCode;
+
+  constructor(code: SandboxLifecycleErrorCode, message: string) {
     super(message);
+    this.code = code;
     this.name = "SandboxLifecycleError";
   }
 }
