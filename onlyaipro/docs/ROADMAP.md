@@ -38,7 +38,8 @@ OnlyAiPro sells ready-to-use solutions assembled from third-party tools—not a 
 - Auth leaked-password protection remains a warning to review; no setting change has been made.
 
 
-## Latest validation update (2027-01-01)
-- CI #308 passed: 20 unit tests passed, 0 failed, 6 environment-dependent tests skipped; 8 Playwright E2E tests passed. Lint, typecheck, audit, Next.js build, Worker bundle and Wrangler validation passed.
-- Request requirements are locked once proposals are presented; editing is limited to intake and clarification states.
-- Paid vendor prices must be explicit, finite and greater than zero before they can be included in a quote.
+## Latest validation update (2027-01-01, CI #312)
+- PR #14 CI #312 passed: 20 unit tests passed, 0 failed, 6 environment-dependent tests skipped; 8 Playwright E2E tests passed. Lint, typecheck, npm audit, Next.js build, Cloudflare Worker bundle and Wrangler validation passed.
+- Requirements lock after proposals are presented; paid vendor prices must be explicit, finite and positive; proposal generation now verifies its final lifecycle transition.
+- Migration 0013 has been prepared on the PR branch. A read-only inspection confirmed all eight proposed index column sequences match the corresponding live foreign keys. It is not applied.
+- Non-production two-account tenant-isolation and preview/provider acceptance remain release gates. No development branch was created because its hourly cost requires separate approval.
