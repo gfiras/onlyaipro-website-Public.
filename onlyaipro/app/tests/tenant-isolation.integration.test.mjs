@@ -73,7 +73,6 @@ integrationTest("tenant isolation: Account B cannot read Account A proposal line
   assert.deepEqual(items ?? [], [], "Account B must not see line items attached to Account A's proposal");
 });
 
-
 integrationTest("tenant isolation: Account B receives 404 when requesting options for Account A request", async () => {
   const accountB = await signedInClient(env.emailB, env.passwordB);
   const { data } = await accountB.auth.getSession();
@@ -100,6 +99,20 @@ integrationTest("tenant isolation: Account B receives 404 when selecting Account
     body: JSON.stringify({ proposal_id: env.proposalA })
   });
   assert.equal(response.status, 404, "Cross-tenant proposal selection must return not found");
+});
+
+integrationTest("tenant isolation: Account B receives 404 when approving Account A proposal", async () => {
+  const accountB = await signedInClient(env.emailB, env.passwordB);
+  const { data } = await accountB.auth.getSession();
+  const response = await fetch(new URL("/api/solutions/approve", env.appUrl), {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${data.session.access_token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ proposal_id: env.proposalA })
+  });
+  assert.equal(response.status, 404, "Cross-tenant customer approval must return not found");
 });
 
 integrationTest("tenant isolation: Account B portfolio excludes Account A request and proposal IDs", async () => {
