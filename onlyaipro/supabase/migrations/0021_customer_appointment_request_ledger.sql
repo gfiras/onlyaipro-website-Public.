@@ -7,11 +7,11 @@ returns boolean
 language sql
 stable
 set search_path = ''
-as $
+as $timezone_check$
   select exists (
     select 1 from pg_catalog.pg_timezone_names tz where tz.name = p_timezone
   );
-$;
+$timezone_check$;
 
 create table public.customer_appointments (
   id uuid primary key default gen_random_uuid(),
