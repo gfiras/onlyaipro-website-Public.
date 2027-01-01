@@ -28,63 +28,22 @@ export async function POST(request: NextRequest) {
   const proposalId = (body as Record<string, string>).proposal_id;
   if (!/^[0-9a-f-]{36}$/i.test(proposalId)) return NextResponse.json({ error: "Invalid proposal_id." }, { status: 400 });
 
-  const { data: proposal, error: proposalError } = await clients.admin.from("solution_proposals")
-    .select("id,request_id,user_id,title,status,cost_status")
-    .eq("id", proposalId).eq("user_id", authData.user.id).maybeSingle();
-  if (proposalError || !proposal) return NextResponse.json({ error: "Proposal not found." }, { status: 404 });
-  const { data: customerRequest, error: requestError } = await clients.admin.from("customer_requests")
-    .select("id,status")
-    .eq("id", proposal.request_id).eq("user_id", authData.user.id).maybeSingle();
-  if (requestError || !customerRequest) return NextResponse.json({ error: "Request not found." }, { status: 404 });
-  if (customerRequest.status !== "proposed") {
-    return NextResponse.json({ error: "This request is no longer open for option selection." }, { status: 409 });
-  }
-  if (proposal.status !== "presented" || proposal.cost_status !== "verified") {
-    return NextResponse.json({ error: "Only a verified proposal that has been presented can be selected." }, { status: 409 });
-  }
-
-  // Claim this proposal before creating its preview. The conditional update
-  // prevents duplicate concurrent selections of the same proposal.
-  const { data: updatedProposal, error: updateError } = await clients.admin.from("solution_proposals")
-    .update({ status: "selected" })
-    .eq("id", proposal.id).eq("user_id", authData.user.id).eq("status", "presented")
-    .select("id").maybeSingle();
-  if (updateError || !updatedProposal) {
-    return NextResponse.json({ error: "This proposal was already selected or is no longer available." }, { status: 409 });
+  const { data: selection, error: selectionError } = await clients.admin.rpc("select_solution_proposal", {
+    p_proposal_id: proposalId,
+    p_user_id: authData.user.id
+  });
+  if (selectionError || !selection || typeof selection !== "object") {
+    const status = selectionError?.code === "P0002" ? 404 : selectionError?.code === "55000" ? 409 : 502;
+    return NextResponse.json({
+      error: status === 404
+        ? "Proposal not found."
+        : status === 409
+          ? "This request or proposal is no longer available for selection."
+          : "Could not save the selection and pending preview. No partial selection was committed."
+    }, { status });
   }
 
-  const { data: preview, error: previewError } = await clients.admin.from("solution_previews")
-    .upsert({
-      proposal_id: proposal.id,
-      request_id: proposal.request_id,
-      user_id: authData.user.id,
-      status: "not_started",
-      test_report: { status: "pending", note: "A sandbox preview must be configured and tested before payment is enabled." },
-      limitations: ["No payment is available until a working preview and acceptance checks are recorded."]
-    }, { onConflict: "proposal_id" })
-    .select("id,status,test_report,limitations")
-    .single();
-  if (previewError || !preview) {
-    await clients.admin.from("solution_proposals").update({ status: "presented" })
-      .eq("id", proposal.id).eq("user_id", authData.user.id).eq("status", "selected");
-    return NextResponse.json({ error: "Could not create the pending preview record. Your proposal remains unchanged." }, { status: 500 });
-  }
-
-  const { data: lockedRequest, error: requestUpdateError } = await clients.admin.from("customer_requests")
-    .update({ status: "selected", updated_at: new Date().toISOString() })
-    .eq("id", proposal.request_id).eq("user_id", authData.user.id).eq("status", "proposed")
-    .select("id").maybeSingle();
-  if (requestUpdateError || !lockedRequest) {
-    await clients.admin.from("solution_proposals").update({ status: "presented" }).eq("id", proposal.id).eq("user_id", authData.user.id);
-    await clients.admin.from("solution_previews").delete().eq("id", preview.id).eq("user_id", authData.user.id);
-    return NextResponse.json({ error: "This request was selected elsewhere or could not be updated. The selection was rolled back." }, { status: 409 });
-  }
-
-  return NextResponse.json({
-    ok: true,
-    selected_proposal_id: proposal.id,
-    preview,
-    payment_enabled: false,
-    message: "Your preferred option is saved. The pre-payment preview is not ready yet, so no payment or purchase can proceed."
-  }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(selection, {
+    headers: { "Cache-Control": "no-store" }
+  });
 }
