@@ -136,3 +136,137 @@ export async function POST(request: NextRequest) {
     status: 201, headers: { "Cache-Control": "no-store" }
   });
 }
+
+
+export async function PATCH(request: NextRequest) {
+  const auth = await authorizedAdmin(request);
+  if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
+  const body = await readBoundedJson(request, 8_192);
+  if (!isRecord(body)) return NextResponse.json({ error: "Invalid or oversized request." }, { status: 400 });
+
+  const blueprintId = clean(body.blueprint_id, 64);
+  const kind = clean(body.kind, 20);
+  const evidenceUrl = clean(body.evidence_url, 700);
+  const notes = clean(body.verification_notes, 1_200);
+  if (!validUuid(blueprintId) || !["test", "component"].includes(kind) ||
+      !validHttps(evidenceUrl) || notes.length < 30) {
+    return NextResponse.json({
+      error: "Provide a valid blueprint_id, evidence kind, HTTPS evidence URL, and verification notes of at least 30 characters."
+    }, { status: 400 });
+  }
+
+  const { data: blueprint, error: blueprintError } = await auth.pair.admin.from("solution_blueprints")
+    .select("id,status")
+    .eq("id", blueprintId)
+    .maybeSingle();
+  if (blueprintError) return NextResponse.json({ error: "Could not load the blueprint." }, { status: 502 });
+  if (!blueprint || !["draft", "in_review"].includes(blueprint.status)) {
+    return NextResponse.json({ error: "Evidence can only be recorded for draft or in-review blueprints." }, { status: 409 });
+  }
+
+  const now = new Date().toISOString();
+
+  if (kind === "test") {
+    const testId = clean(body.test_id, 64);
+    const status = clean(body.status, 20);
+    const actualResult = clean(body.actual_result, 1_000);
+    if (!validUuid(testId) || !["passed", "failed", "blocked"].includes(status) || actualResult.length < 5) {
+      return NextResponse.json({ error: "Provide a valid test_id, result status, and actual test result." }, { status: 400 });
+    }
+
+    const { data: test, error: testError } = await auth.pair.admin.from("solution_blueprint_tests")
+      .select("id,blueprint_id,test_name,status")
+      .eq("id", testId)
+      .eq("blueprint_id", blueprintId)
+      .maybeSingle();
+    if (testError) return NextResponse.json({ error: "Could not load the acceptance test." }, { status: 502 });
+    if (!test) return NextResponse.json({ error: "Acceptance test not found for this blueprint." }, { status: 404 });
+
+    const { data: run, error: runError } = await auth.pair.admin.from("solution_blueprint_test_runs")
+      .insert({
+        blueprint_test_id: testId,
+        blueprint_id: blueprintId,
+        status,
+        actual_result: actualResult,
+        evidence_url: evidenceUrl,
+        tested_by: auth.userId,
+        tested_at: now,
+        verification_notes: notes
+      })
+      .select("id,blueprint_test_id,blueprint_id,status,actual_result,evidence_url,tested_by,tested_at,verification_notes")
+      .single();
+    if (runError || !run) return NextResponse.json({ error: "Could not append the acceptance-test evidence record." }, { status: 502 });
+
+    const { data: updated, error: updateError } = await auth.pair.admin.from("solution_blueprint_tests")
+      .update({
+        actual_result: actualResult,
+        status,
+        evidence_url: evidenceUrl,
+        tested_at: now,
+        tested_by: auth.userId,
+        verification_notes: notes
+      })
+      .eq("id", testId)
+      .eq("blueprint_id", blueprintId)
+      .select("id,blueprint_id,test_name,expected_result,actual_result,status,evidence_url,tested_at,tested_by,verification_notes")
+      .maybeSingle();
+
+    if (updateError || !updated) {
+      return NextResponse.json({ error: "The evidence run was recorded, but the current test summary could not be updated. Refresh and reconcile the test record." }, { status: 502 });
+    }
+
+    return NextResponse.json({ ok: true, test: updated, run, message: "Evidence recorded as a human-attested test result. The platform did not execute the test itself." }, {
+      headers: { "Cache-Control": "no-store", "Vary": "Authorization" }
+    });
+  }
+
+  const componentId = clean(body.component_id, 64);
+  if (!validUuid(componentId)) return NextResponse.json({ error: "A valid component_id is required." }, { status: 400 });
+
+  const { data: component, error: componentError } = await auth.pair.admin.from("solution_blueprint_components")
+    .select("id,tool_id,integration_id,verification")
+    .eq("id", componentId)
+    .eq("blueprint_id", blueprintId)
+    .maybeSingle();
+  if (componentError) return NextResponse.json({ error: "Could not load the blueprint component." }, { status: 502 });
+  if (!component) return NextResponse.json({ error: "Component not found for this blueprint." }, { status: 404 });
+  if (!["unconfirmed", "needs_review"].includes(component.verification)) {
+    return NextResponse.json({ error: "Only unconfirmed or needs-review components can be verified." }, { status: 409 });
+  }
+
+  const [{ data: tool, error: toolError }, { data: integration, error: integrationError }] = await Promise.all([
+    auth.pair.admin.from("tools").select("id,status,verification").eq("id", component.tool_id).maybeSingle(),
+    auth.pair.admin.from("tool_integrations").select("id,tool_id,status,test_evidence_url,last_tested_at").eq("id", component.integration_id).maybeSingle()
+  ]);
+  if (toolError || integrationError) return NextResponse.json({ error: "Could not validate component dependencies." }, { status: 502 });
+  if (!tool || tool.status !== "published" || tool.verification !== "verified" ||
+      !integration || integration.tool_id !== component.tool_id || integration.status !== "verified" ||
+      !integration.test_evidence_url || !integration.last_tested_at ||
+      !Number.isFinite(Date.parse(integration.last_tested_at)) ||
+      Date.now() - Date.parse(integration.last_tested_at) > 90 * 86400000 ||
+      Date.parse(integration.last_tested_at) > Date.now()) {
+    return NextResponse.json({ error: "The linked tool and integration must be verified, with current integration test evidence." }, { status: 409 });
+  }
+
+  const { data: updated, error: updateError } = await auth.pair.admin.from("solution_blueprint_components")
+    .update({
+      verification: "verified",
+      verification_evidence_url: evidenceUrl,
+      verified_by: auth.userId,
+      verified_at: now,
+      verification_notes: notes
+    })
+    .eq("id", componentId)
+    .eq("blueprint_id", blueprintId)
+    .in("verification", ["unconfirmed", "needs_review"])
+    .select("id,blueprint_id,tool_id,integration_id,component_role,verification,verification_evidence_url,verified_by,verified_at,verification_notes")
+    .maybeSingle();
+
+  if (updateError) return NextResponse.json({ error: "Could not verify the blueprint component." }, { status: 502 });
+  if (!updated) return NextResponse.json({ error: "The component changed state. Refresh the blueprint and retry." }, { status: 409 });
+
+  return NextResponse.json({ ok: true, component: updated, message: "Component verification evidence recorded by the authenticated administrator." }, {
+    headers: { "Cache-Control": "no-store", "Vary": "Authorization" }
+  });
+}
