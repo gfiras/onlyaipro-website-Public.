@@ -80,7 +80,7 @@ Desk research, a documentation link, or a manually entered URL is not itself pro
 | Cross-tenant access | Another customer cannot read or mutate this business's booking data |
 | Data minimization | No health notes, payment-card data, or unnecessary fields are stored |
 
-## 7. Local mock adapter (implemented; non-production; expanded tests pending CI)
+## 7. Local mock adapter (implemented; non-production; expanded tests passed in CI on 2027-01-01)
 
 The application now has `app/lib/appointment-booking/in-memory-adapter.ts` and `app/tests/appointment-booking-adapter.test.mjs`. The adapter is deterministic, in-memory, and intended only for unit tests/concept demonstrations. It exercises UTC interval overlap, candidate-slot filtering, idempotency-key replay protection (including normalized retries, retries after the original slot time, and replay after rescheduling using an immutable request snapshot), future-time validation, rescheduling and conflict rejection, concurrent overlapping mock requests, cancellation, input validation, and IANA time-zone validation. It has no network client, OAuth, persistence, calendar provider, notification sender, or real booking capability. Its `confirmed` status is local mock state only and must never be presented to customers as an actual provider-confirmed appointment.
 
