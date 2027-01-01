@@ -87,6 +87,41 @@ test("availability returns only candidates that do not overlap confirmed booking
   assert.equal(available[0].startAt, "2027-01-03T09:30:00.000Z");
 });
 
+test("rescheduling moves a booking and rejects overlap or cancelled records", async () => {
+  const store = adapter();
+  const booking = await store.createBooking(input());
+  const other = await store.createBooking(input({
+    idempotencyKey: "booking-key-0004",
+    startAt: "2027-01-03T10:00:00.000Z",
+    endAt: "2027-01-03T10:30:00.000Z"
+  }));
+
+  const moved = await store.rescheduleBooking(booking.id, {
+    startAt: "2027-01-03T11:00:00.000Z",
+    endAt: "2027-01-03T11:30:00.000Z"
+  });
+  assert.equal(moved.id, booking.id);
+  assert.equal(moved.startAt, "2027-01-03T11:00:00.000Z");
+
+  await assert.rejects(
+    store.rescheduleBooking(booking.id, {
+      startAt: "2027-01-03T10:15:00.000Z",
+      endAt: "2027-01-03T10:45:00.000Z"
+    }),
+    BookingConflictError
+  );
+
+  await store.cancelBooking(booking.id);
+  await assert.rejects(
+    store.rescheduleBooking(booking.id, {
+      startAt: "2027-01-03T12:00:00.000Z",
+      endAt: "2027-01-03T12:30:00.000Z"
+    }),
+    BookingConflictError
+  );
+  assert.equal((await store.getBooking(other.id)).status, "confirmed");
+});
+
 test("cancellation is idempotent and releases the slot", async () => {
   const store = adapter();
   const booking = await store.createBooking(input());
