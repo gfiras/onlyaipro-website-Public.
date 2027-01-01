@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { canGenerateProposals, getQuoteReadiness, type BlueprintCandidate, type BlueprintCostLine, type SolutionTier } from "@/lib/solution-architect";
+import { canGenerateProposals, getQuoteReadiness, parsePositiveAmount, type BlueprintCandidate, type BlueprintCostLine, type SolutionTier } from "@/lib/solution-architect";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -59,8 +59,8 @@ function pickVendorPlan(tool: Record<string, unknown>): BlueprintCostLine | null
         sourceUrl: String(source.source_url)
       }];
     }
-    const amount = typeof plan.amount === "number" ? plan.amount : Number(plan.amount);
-    if (plan.pricing !== "paid" || !Number.isFinite(amount) || amount < 0 || typeof plan.currency !== "string" || plan.currency !== "USD") return [];
+    const amount = parsePositiveAmount(plan.amount);
+    if (plan.pricing !== "paid" || amount === null || typeof plan.currency !== "string" || plan.currency !== "USD") return [];
     if (plan.billing_interval !== "month" && plan.billing_interval !== "year") return [];
     return [{
       name: String(plan.plan_name ?? "Verified paid plan"),
