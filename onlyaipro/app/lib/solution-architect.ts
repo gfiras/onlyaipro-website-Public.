@@ -34,6 +34,13 @@ export type BlueprintCandidate = {
   serviceFee: BlueprintCostLine | null;
 };
 
+export function parsePositiveAmount(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const amount = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
 export function canEditRequestRequirements(status: string): boolean {
   return ["intake", "clarifying"].includes(status);
 }
