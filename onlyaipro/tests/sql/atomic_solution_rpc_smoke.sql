@@ -67,7 +67,7 @@ begin
     perform public.persist_solution_proposals(
       'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      '[]'::jsonb
+      '[{"option_key":"starter","lines":[{"title":"synthetic"}]}]'::jsonb
     );
   exception when sqlstate 'P0002' then
     v_failed := true;
