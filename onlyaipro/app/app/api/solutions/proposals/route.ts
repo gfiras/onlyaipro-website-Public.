@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { readBoundedJson } from "@/lib/request-body";
 import { canGenerateProposals, getQuoteReadiness, parsePositiveAmount, type BlueprintCandidate, type BlueprintCostLine, type SolutionTier } from "@/lib/solution-architect";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -87,8 +88,7 @@ function matchesRequest(domain: string, slug: string, outcome: string, requestTe
 export async function POST(request: NextRequest) {
   const auth = await getUser(request);
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  const body = await readBoundedJson(request, 4_096);
   if (!isRecord(body) || typeof body.request_id !== "string" || !/^[0-9a-f-]{36}$/i.test(body.request_id)) {
     return NextResponse.json({ error: "A valid request_id is required." }, { status: 400 });
   }
