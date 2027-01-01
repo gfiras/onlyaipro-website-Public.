@@ -132,3 +132,110 @@ comment on column public.solution_previews.test_report is
   'Server-generated structured test report. A ready preview must contain result=passed.';
 comment on column public.customer_projects.approval_scope_snapshot is
   'Immutable JSON snapshot of the exact scope explicitly approved by the customer.';
+
+
+-- Customer approval is an explicit, idempotent server-side handoff.
+-- This function never creates a payment, activates a service, or deploys a solution.
+create or replace function public.approve_solution_proposal(
+  p_proposal_id uuid,
+  p_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_proposal public.solution_proposals%rowtype;
+  v_preview public.solution_previews%rowtype;
+  v_project public.customer_projects%rowtype;
+  v_scope jsonb;
+begin
+  if p_proposal_id is null or p_user_id is null then
+    raise exception 'Proposal and user are required' using errcode = '22023';
+  end if;
+
+  select * into v_proposal
+  from public.solution_proposals
+  where id = p_proposal_id and user_id = p_user_id
+  for update;
+
+  if not found then
+    raise exception 'Proposal not found' using errcode = 'P0002';
+  end if;
+
+  if v_proposal.status <> 'selected' then
+    raise exception 'Only a selected proposal can be approved' using errcode = '55000';
+  end if;
+
+  select * into v_preview
+  from public.solution_previews
+  where proposal_id = p_proposal_id and user_id = p_user_id
+  for update;
+
+  if not found
+     or v_preview.status <> 'ready'
+     or v_preview.completed_at is null
+     or jsonb_typeof(v_preview.test_report) <> 'object'
+     or v_preview.test_report ->> 'result' <> 'passed'
+     or v_preview.preview_url is null
+     or (v_preview.expires_at is not null and v_preview.expires_at <= now()) then
+    raise exception 'A current, successfully tested preview is required' using errcode = '55000';
+  end if;
+
+  select * into v_project
+  from public.customer_projects
+  where proposal_id = p_proposal_id
+  for update;
+
+  if found then
+    if v_project.user_id <> p_user_id then
+      raise exception 'Project ownership mismatch' using errcode = '42501';
+    end if;
+    return jsonb_build_object(
+      'project_id', v_project.id,
+      'status', v_project.status,
+      'already_created', true
+    );
+  end if;
+
+  v_scope := jsonb_build_object(
+    'proposal_id', v_proposal.id,
+    'title', v_proposal.title,
+    'summary', v_proposal.summary,
+    'scope', v_proposal.scope,
+    'currency', v_proposal.currency,
+    'estimated_days_min', v_proposal.estimated_days_min,
+    'estimated_days_max', v_proposal.estimated_days_max,
+    'total_setup_amount', v_proposal.total_setup_amount,
+    'recurring_monthly_amount', v_proposal.recurring_monthly_amount,
+    'annual_billed_total', v_proposal.annual_billed_total
+  );
+
+  insert into public.customer_projects (
+    request_id, proposal_id, user_id, project_name, status, solution_snapshot
+  ) values (
+    v_proposal.request_id, v_proposal.id, p_user_id,
+    v_proposal.title, 'awaiting_approval', v_scope
+  )
+  returning * into v_project;
+
+  update public.customer_projects
+  set status = 'approved',
+      customer_approved_at = now(),
+      customer_approved_by = p_user_id,
+      approval_scope_snapshot = v_scope,
+      updated_at = now()
+  where id = v_project.id
+  returning * into v_project;
+
+  return jsonb_build_object(
+    'project_id', v_project.id,
+    'status', v_project.status,
+    'already_created', false
+  );
+end;
+$$;
+
+revoke all on function public.approve_solution_proposal(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.approve_solution_proposal(uuid, uuid) to service_role;
