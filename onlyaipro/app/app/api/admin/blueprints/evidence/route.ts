@@ -2,6 +2,7 @@ import { getBearerToken } from "@/lib/auth-header";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { readBoundedJson } from "@/lib/request-body";
+import { hasCurrentBlueprintDependencies, isFreshEvidence } from "@/lib/blueprint-evidence";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -178,14 +179,12 @@ export async function PATCH(request: NextRequest) {
         .eq("blueprint_id", blueprintId)
     ]);
     if (componentError || testsError) return NextResponse.json({ error: "Could not load blueprint verification evidence." }, { status: 502 });
-    const isFresh = (value: string | null) => Boolean(value && Number.isFinite(Date.parse(value)) &&
-      Date.parse(value) <= Date.now() && Date.now() - Date.parse(value) <= 90 * 86400000);
     if (!components?.length || !tests?.length ||
         components.some((item) => item.verification !== "verified" ||
           !item.verification_evidence_url || !item.verified_by || !item.verification_notes ||
-          !isFresh(item.verified_at)) ||
+          !isFreshEvidence(item.verified_at)) ||
         tests.some((item) => item.status !== "passed" || !item.evidence_url ||
-          !item.tested_by || !item.verification_notes || !isFresh(item.tested_at))) {
+          !item.tested_by || !item.verification_notes || !isFreshEvidence(item.tested_at))) {
       return NextResponse.json({
         error: "Blueprint approval requires at least one component and one acceptance test, all verified or passed with current evidence from the last 90 days."
       }, { status: 409 });
@@ -204,15 +203,7 @@ export async function PATCH(request: NextRequest) {
     if (toolsError || integrationsError) {
       return NextResponse.json({ error: "Could not revalidate blueprint component dependencies." }, { status: 502 });
     }
-    const toolById = new Map((tools ?? []).map((item) => [item.id, item]));
-    const integrationById = new Map((integrations ?? []).map((item) => [item.id, item]));
-    if (components.some((component) => {
-      const tool = toolById.get(component.tool_id);
-      const integration = integrationById.get(component.integration_id);
-      return !tool || tool.status !== "published" || tool.verification !== "verified" ||
-        !integration || integration.tool_id !== component.tool_id || integration.status !== "verified" ||
-        !integration.test_evidence_url || !isFresh(integration.last_tested_at);
-    })) {
+    if (!hasCurrentBlueprintDependencies(components, tools ?? [], integrations ?? [])) {
       return NextResponse.json({
         error: "Blueprint approval requires every linked tool and integration to remain published and verified, with current integration evidence."
       }, { status: 409 });
@@ -314,10 +305,7 @@ export async function PATCH(request: NextRequest) {
   if (toolError || integrationError) return NextResponse.json({ error: "Could not validate component dependencies." }, { status: 502 });
   if (!tool || tool.status !== "published" || tool.verification !== "verified" ||
       !integration || integration.tool_id !== component.tool_id || integration.status !== "verified" ||
-      !integration.test_evidence_url || !integration.last_tested_at ||
-      !Number.isFinite(Date.parse(integration.last_tested_at)) ||
-      Date.now() - Date.parse(integration.last_tested_at) > 90 * 86400000 ||
-      Date.parse(integration.last_tested_at) > Date.now()) {
+      !integration.test_evidence_url || !isFreshEvidence(integration.last_tested_at)) {
     return NextResponse.json({ error: "The linked tool and integration must be verified, with current integration test evidence." }, { status: 409 });
   }
 
