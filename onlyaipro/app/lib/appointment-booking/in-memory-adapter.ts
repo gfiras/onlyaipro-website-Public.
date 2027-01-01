@@ -105,7 +105,7 @@ export class InMemoryAppointmentAdapter {
       throw new BookingValidationError("A valid idempotency key is required.");
     }
     if (!input.serviceId.trim() || !input.customerName.trim() ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.customerEmail)) {
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.customerEmail.trim())) {
       throw new BookingValidationError("Service and valid customer contact details are required.");
     }
     if (!validTimeZone(input.businessTimeZone)) {
