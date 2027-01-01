@@ -43,6 +43,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Only a verified proposal that has been presented can be selected." }, { status: 409 });
   }
 
+  // Claim this proposal before creating its preview. The conditional update
+  // prevents duplicate concurrent selections of the same proposal.
+  const { data: updatedProposal, error: updateError } = await clients.admin.from("solution_proposals")
+    .update({ status: "selected" })
+    .eq("id", proposal.id).eq("user_id", authData.user.id).eq("status", "presented")
+    .select("id").maybeSingle();
+  if (updateError || !updatedProposal) {
+    return NextResponse.json({ error: "This proposal was already selected or is no longer available." }, { status: 409 });
+  }
+
   const { data: preview, error: previewError } = await clients.admin.from("solution_previews")
     .upsert({
       proposal_id: proposal.id,
@@ -54,15 +64,10 @@ export async function POST(request: NextRequest) {
     }, { onConflict: "proposal_id" })
     .select("id,status,test_report,limitations")
     .single();
-  if (previewError || !preview) return NextResponse.json({ error: "Could not create the pending preview record. Your proposal remains unchanged." }, { status: 500 });
-
-  const { data: updatedProposal, error: updateError } = await clients.admin.from("solution_proposals")
-    .update({ status: "selected" })
-    .eq("id", proposal.id).eq("user_id", authData.user.id).eq("status", "presented")
-    .select("id").maybeSingle();
-  if (updateError || !updatedProposal) {
-    await clients.admin.from("solution_previews").delete().eq("id", preview.id).eq("user_id", authData.user.id);
-    return NextResponse.json({ error: "Could not save your selection. The pending preview record was rolled back." }, { status: 500 });
+  if (previewError || !preview) {
+    await clients.admin.from("solution_proposals").update({ status: "presented" })
+      .eq("id", proposal.id).eq("user_id", authData.user.id).eq("status", "selected");
+    return NextResponse.json({ error: "Could not create the pending preview record. Your proposal remains unchanged." }, { status: 500 });
   }
 
   const { data: lockedRequest, error: requestUpdateError } = await clients.admin.from("customer_requests")
