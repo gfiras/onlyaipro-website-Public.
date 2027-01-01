@@ -171,7 +171,7 @@ export async function PATCH(request: NextRequest) {
   if (kind === "blueprint") {
     const [{ data: components, error: componentError }, { data: tests, error: testsError }] = await Promise.all([
       auth.pair.admin.from("solution_blueprint_components")
-        .select("id,verification,verification_evidence_url,verified_at,verified_by,verification_notes")
+        .select("id,tool_id,integration_id,verification,verification_evidence_url,verified_at,verified_by,verification_notes")
         .eq("blueprint_id", blueprintId),
       auth.pair.admin.from("solution_blueprint_tests")
         .select("id,status,evidence_url,tested_at,tested_by,verification_notes")
@@ -186,6 +186,37 @@ export async function PATCH(request: NextRequest) {
           !isFresh(item.verified_at)) ||
         tests.some((item) => item.status !== "passed" || !item.evidence_url ||
           !item.tested_by || !item.verification_notes || !isFresh(item.tested_at))) {
+      return NextResponse.json({
+        error: "Blueprint approval requires at least one component and one acceptance test, all verified or passed with current evidence from the last 90 days."
+      }, { status: 409 });
+    }
+
+    // Re-check live catalog and integration state at approval time. A component's
+    // earlier verification must not survive a later tool unpublish or integration retirement.
+    const toolIds = [...new Set(components.map((item) => item.tool_id))];
+    const integrationIds = [...new Set(components.map((item) => item.integration_id))];
+    const [{ data: tools, error: toolsError }, { data: integrations, error: integrationsError }] = await Promise.all([
+      auth.pair.admin.from("tools").select("id,status,verification").in("id", toolIds),
+      auth.pair.admin.from("tool_integrations")
+        .select("id,tool_id,status,test_evidence_url,last_tested_at")
+        .in("id", integrationIds)
+    ]);
+    if (toolsError || integrationsError) {
+      return NextResponse.json({ error: "Could not revalidate blueprint component dependencies." }, { status: 502 });
+    }
+    const toolById = new Map((tools ?? []).map((item) => [item.id, item]));
+    const integrationById = new Map((integrations ?? []).map((item) => [item.id, item]));
+    if (components.some((component) => {
+      const tool = toolById.get(component.tool_id);
+      const integration = integrationById.get(component.integration_id);
+      return !tool || tool.status !== "published" || tool.verification !== "verified" ||
+        !integration || integration.tool_id !== component.tool_id || integration.status !== "verified" ||
+        !integration.test_evidence_url || !isFresh(integration.last_tested_at);
+    })) {
+      return NextResponse.json({
+        error: "Blueprint approval requires every linked tool and integration to remain published and verified, with current integration evidence."
+      }, { status: 409 });
+    }
       return NextResponse.json({
         error: "Blueprint approval requires at least one component and one acceptance test, all verified or passed with current evidence from the last 90 days."
       }, { status: 409 });
