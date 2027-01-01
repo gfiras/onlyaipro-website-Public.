@@ -41,6 +41,7 @@ alter table public.customer_projects
       or (
         customer_approved_at is not null
         and customer_approved_by is not null
+        and approval_scope_snapshot is not null
         and jsonb_typeof(approval_scope_snapshot) = 'object'
       )
     );
@@ -114,7 +115,7 @@ begin
      and (
        new.customer_approved_at is null
        or new.customer_approved_by is null
-       or jsonb_typeof(new.approval_scope_snapshot) <> 'object'
+       or jsonb_typeof(new.approval_scope_snapshot) is distinct from 'object'
      ) then
     raise exception 'Customer approval requires actor, timestamp, and scope snapshot'
       using errcode = '23514';
