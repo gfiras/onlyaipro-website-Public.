@@ -53,3 +53,19 @@ test("rejects oversized provider responses", async () => {
   const response = new Response(JSON.stringify({ data: "x".repeat(256) }));
   assert.equal(await readBoundedJson(response, 64), null);
 });
+
+test("rejects oversized streamed bodies when content length is absent", async () => {
+  const request = new Request("https://example.test", {
+    method: "POST",
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({ data: "x".repeat(128) })));
+        controller.close();
+      }
+    }),
+    // Streaming requests do not carry a trustworthy Content-Length header.
+    duplex: "half"
+  });
+  assert.equal(request.headers.get("content-length"), null);
+  assert.equal(await readBoundedJson(request, 64), null);
+});
