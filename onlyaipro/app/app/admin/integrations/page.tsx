@@ -38,6 +38,8 @@ export default function AdminIntegrationsPage() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [verificationEvidence, setVerificationEvidence] = useState<Record<string, string>>({});
+  const [verificationNotes, setVerificationNotes] = useState<Record<string, string>>({});
 
   const isAdmin = session?.user.app_metadata?.role === "admin";
 
@@ -71,6 +73,45 @@ export default function AdminIntegrationsPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [session, isAdmin]);
+
+  async function verifyIntegration(integrationId: string) {
+    if (!session) return;
+    const evidenceUrl = verificationEvidence[integrationId]?.trim() ?? "";
+    const notes = verificationNotes[integrationId]?.trim() ?? "";
+    if (!evidenceUrl.startsWith("https://") || notes.length < 30) {
+      setMessage("Add an HTTPS test-evidence link and test notes of at least 30 characters.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/integrations", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          integration_id: integrationId,
+          test_evidence_url: evidenceUrl,
+          verification_notes: notes
+        })
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Could not verify integration.");
+      setMessage("Integration marked verified with an administrator audit record.");
+      const refresh = await fetch("/api/admin/integrations", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store"
+      });
+      const refreshed = await refresh.json() as { integrations?: Integration[] };
+      if (refresh.ok) setIntegrations(refreshed.integrations ?? []);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unexpected error.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -200,7 +241,45 @@ export default function AdminIntegrationsPage() {
                   <small>{integration.integration_type} · {integration.auth_method}</small>
                   <small>{integration.supports_actions.join(", ")}</small>
                 </div>
-                <span className="status-pill">{integration.status === "verified" ? "Verified" : "Draft"}</span>
+                <div className="admin-integration-review">
+                  <span className="status-pill">{integration.status === "verified" ? "Verified" : "Draft"}</span>
+                  {integration.status === "verified" ? (
+                    <>
+                      <small>Verified {integration.verified_at ? new Date(integration.verified_at).toLocaleString() : ""}</small>
+                      {integration.test_evidence_url && <a href={integration.test_evidence_url} target="_blank" rel="noreferrer">Test evidence</a>}
+                      {integration.verification_notes && <small>{integration.verification_notes}</small>}
+                    </>
+                  ) : (
+                    <>
+                      <label>
+                        HTTPS test-evidence URL
+                        <input
+                          type="url"
+                          required
+                          value={verificationEvidence[integration.id] ?? ""}
+                          onChange={(event) => setVerificationEvidence((current) => ({ ...current, [integration.id]: event.target.value }))}
+                          placeholder="https://..."
+                        />
+                      </label>
+                      <label>
+                        Test notes (minimum 30 characters)
+                        <textarea
+                          minLength={30}
+                          maxLength={1200}
+                          value={verificationNotes[integration.id] ?? ""}
+                          onChange={(event) => setVerificationNotes((current) => ({ ...current, [integration.id]: event.target.value }))}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busy || !verificationEvidence[integration.id]?.trim().startsWith("https://") || (verificationNotes[integration.id]?.trim().length ?? 0) < 30}
+                        onClick={() => verifyIntegration(integration.id)}
+                      >
+                        {busy ? "Saving…" : "Verify tested integration"}
+                      </button>
+                    </>
+                  )}
+                </div>
               </article>
             ))}
           </section>
