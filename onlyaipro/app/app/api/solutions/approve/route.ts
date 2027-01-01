@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Customer approval service is not configured." }, { status: 503 });
   }
 
-  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) {
     return NextResponse.json({ error: "Sign in before approving a solution." }, { status: 401 });
   }
