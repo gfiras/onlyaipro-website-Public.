@@ -31,7 +31,7 @@ OnlyAiPro sells ready-to-use solutions assembled from third-party tools—not a 
 
 
 ## Current execution status (2027-01-01)
-- PR #14 CI run #290 is green; PR #14 remains open and unmerged.
+- PR #14 CI run #302 is green on the latest PR head; PR #14 remains open and unmerged.
 - The Solution Studio schema and owner-integrity constraints are applied to the dedicated Supabase project.
 - Remaining acceptance work: two-account isolation tests in a non-production environment, end-to-end browser-write/logout tests, one fully verified provider/integration/blueprint path, an approved service-rate entry, and a working synthetic-data preview runner.
 - Supabase development-branch creation has a quoted recurring cost of USD 0.01344 per hour and is not authorized yet. Do not create it or any other billable resource without separate cost approval.
