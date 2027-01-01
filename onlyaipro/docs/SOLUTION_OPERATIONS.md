@@ -79,3 +79,10 @@ If any condition is missing, return a research-needed response. Never fabricate 
 ## Current environment constraint
 - Supabase reports no development branches. The quoted branch price is USD 0.01344 per hour. Do not create one until the user separately approves that recurring cost.
 - Until a no-cost isolated test environment is available, keep the two-account integration harness unexecuted; never point it at the production app or production database.
+
+
+## Latest code verification (2027-01-01, CI #308)
+- CI `53163236318` passed: 20 unit tests passed, 0 failed, 6 environment-dependent tests skipped, and 8 Playwright E2E tests passed. Lint, typecheck, npm audit, Next.js build, Worker bundle build and Wrangler validation passed.
+- Requirement updates are limited to intake/clarification; proposals presented to the customer lock the requirements to avoid quote drift.
+- Paid vendor pricing rejects missing, blank, zero, negative and non-numeric amounts.
+- The two-account database-backed acceptance remains unexecuted; do not infer tenant-isolation acceptance from browser E2E or unit tests.
