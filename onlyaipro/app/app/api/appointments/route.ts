@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       customerName.length < 1 || customerName.length > 160 ||
       !emailPattern.test(customerEmail) || !timeZone ||
       !/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey) ||
-      !Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt ||
+      !Number.isFinite(startsAt) || startsAt <= Date.now() || !Number.isFinite(endsAt) || endsAt <= startsAt ||
       body.booking_consent !== true) {
     return NextResponse.json({
       error: "Provide valid service, resource, customer details, time range, idempotency key, and explicit booking consent."
