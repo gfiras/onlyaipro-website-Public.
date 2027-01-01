@@ -57,3 +57,12 @@ export function hasCurrentBlueprintDependencies(
     );
   });
 }
+
+export function hasAdminRole(appMetadata: unknown): boolean {
+  return Boolean(
+    appMetadata &&
+    typeof appMetadata === "object" &&
+    !Array.isArray(appMetadata) &&
+    (appMetadata as Record<string, unknown>).role === "admin"
+  );
+}
