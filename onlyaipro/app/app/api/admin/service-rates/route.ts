@@ -30,14 +30,14 @@ async function authorizedAdmin(request: NextRequest) {
   if (data.user.app_metadata?.role !== "admin") {
     return { error: "Administrator access required.", status: 403 as const };
   }
-  return { pair };
+  return { pair, userId: data.user.id };
 }
 
 export async function GET(request: NextRequest) {
   const auth = await authorizedAdmin(request);
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { data, error } = await auth.pair.admin.from("solution_service_rates")
-    .select("id,service_code,service_name,amount,currency,billing_interval,verified,active,effective_at,created_at")
+    .select("id,service_code,service_name,amount,currency,billing_interval,verified,active,effective_at,verified_by,verified_at,verification_notes,created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) return NextResponse.json({ error: "Could not load the service price book." }, { status: 502 });
@@ -110,6 +110,41 @@ export async function POST(request: NextRequest) {
   }
   return NextResponse.json({ ok: true, rate_id: data.id, verified: false, active: false }, {
     status: 201,
+    headers: { "Cache-Control": "no-store" }
+  });
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await authorizedAdmin(request);
+  if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  const body = await readBoundedJson(request, 4_096);
+  if (!isRecord(body)) return NextResponse.json({ error: "Invalid or oversized request." }, { status: 400 });
+
+  const rateId = clean(body.rate_id, 64);
+  const verificationNotes = clean(body.verification_notes, 1_200);
+  if (!/^[0-9a-f-]{36}$/i.test(rateId) || verificationNotes.length < 20) {
+    return NextResponse.json({ error: "A valid rate_id and an approval note of at least 20 characters are required." }, { status: 400 });
+  }
+
+  const now = new Date().toISOString();
+  const { data, error } = await auth.pair.admin.from("solution_service_rates")
+    .update({
+      verified: true,
+      active: true,
+      effective_at: now,
+      verified_by: auth.userId,
+      verified_at: now,
+      verification_notes: verificationNotes
+    })
+    .eq("id", rateId)
+    .eq("verified", false)
+    .eq("active", false)
+    .select("id,service_code,service_name,amount,currency,billing_interval,verified,active,effective_at,verified_by,verified_at,verification_notes")
+    .maybeSingle();
+
+  if (error) return NextResponse.json({ error: "Could not approve the service rate." }, { status: 502 });
+  if (!data) return NextResponse.json({ error: "Only an inactive, unverified draft can be approved. Refresh the price book and check its status." }, { status: 409 });
+  return NextResponse.json({ ok: true, rate: data }, {
     headers: { "Cache-Control": "no-store" }
   });
 }
