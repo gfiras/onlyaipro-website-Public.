@@ -276,8 +276,17 @@ export async function POST(request: NextRequest) {
   }
 
   if (proposals.length) {
-    await auth.pair.admin.from("customer_requests").update({ status: "proposed", updated_at: new Date().toISOString() })
-      .eq("id", customerRequest.id).eq("user_id", auth.user.id);
+    const { data: transitionedRequest, error: transitionError } = await auth.pair.admin.from("customer_requests")
+      .update({ status: "proposed", updated_at: new Date().toISOString() })
+      .eq("id", customerRequest.id).eq("user_id", auth.user.id)
+      .in("status", ["intake", "clarifying"])
+      .select("id").maybeSingle();
+    if (transitionError) {
+      return NextResponse.json({ error: "Options were assembled, but the request state could not be finalized. Refresh the workspace before continuing." }, { status: 502 });
+    }
+    if (!transitionedRequest) {
+      return NextResponse.json({ error: "The request changed state while options were being assembled. Refresh the workspace before continuing." }, { status: 409 });
+    }
   }
   return NextResponse.json({
     status: proposals.length ? "proposed" : "needs_research",
