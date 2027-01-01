@@ -23,6 +23,7 @@ OnlyAiPro is a solution-engineering platform, not a high-volume directory or a p
 - Added proposal-generation and selection API gates. A selected option creates a preview record; payment remains disabled until a real preview and acceptance tests exist.
 - Added an authenticated customer portfolio endpoint and workspace history for saved proposals, vendor line items, preview states and delivered projects.
 - Made proposal selection failure-safe: the pending preview is created first, and a failed proposal status update rolls that preview back.
+- Hardened proposal lifecycle transitions: selected/completed requests cannot be repriced, and option selection uses conditional status updates to reject stale or competing selections and roll back the pending preview.
 - Added a private verified-integration registry. A blueprint component must reference a recently tested integration with official documentation, test evidence and supported actions before the quote engine can consider it.
 - Corrected quote readiness so OnlyAiPro's own verified service fee does not incorrectly require a third-party vendor URL; future-dated verification timestamps are rejected.
 - Added unit coverage for internal service fees and future-dated evidence.
