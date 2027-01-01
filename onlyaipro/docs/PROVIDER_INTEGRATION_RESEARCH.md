@@ -24,14 +24,14 @@ Prioritize providers that let OnlyAiPro build useful business systems from custo
 
 ## Recommended first proof-of-concept sequence
 
-1. **Scheduling:** Cal.com first, Calendly second. Build a read-only availability check in a sandbox/test account before allowing booking writes.
+1. **Scheduling:** Start with customer-owned calendars: Google Calendar (delegated OAuth) and Microsoft Graph Calendar (delegated OAuth). Build read-only availability checks first, then test create/reschedule/cancel in a non-production calendar. Treat Google quota/billing policy as time-sensitive and recheck it before launch. Evaluate Calendly or Cal.com as hosted booking alternatives only after confirming exact endpoint entitlements, account-tier limits, and commercial terms.
 2. **CRM:** HubSpot first. Start with contact/deal reads and a narrowly scoped create/update test record.
-3. **Messaging:** Twilio or Meta WhatsApp, chosen per destination-country coverage and verified opt-in. Start with a test recipient and non-production sender.
+3. **Messaging:** Email is the default first channel. Twilio SMS or Meta WhatsApp are optional add-ons, chosen per destination-country coverage, sender approval, cost, and verified opt-in. Start with a test recipient and non-production sender.
 4. **Email:** Resend first for a small transactional-email proof; keep sending disabled until sender-domain and consent checks are complete.
-5. **Automation:** Zapier as an optional orchestration bridge, not the only source of truth for critical business state.
+5. **Automation:** Make/Zapier are optional bridges for non-critical workflow steps, not the only source of truth for bookings, customer projects, or payment state.
 6. **Payments:** Keep PayPal as a later commercial workstream. No live payment, purchase, subscription, or provider activation is authorized by this research.
 
-## Required verification before a registry row can become verified
+## Appointment-booking implementation detail\n\nSee [APPOINTMENT_BOOKING_BLUEPRINT.md](./APPOINTMENT_BOOKING_BLUEPRINT.md) for the proposed calendar-first adapter, booking invariants, privacy boundaries, and acceptance-test matrix. The blueprint remains a design draft; it does not change the live registry or mark any provider verified.\n\n## Required verification before a registry row can become verified
 
 - Official API documentation and current version recorded.
 - Authentication method, minimum scopes, token refresh and revocation documented.
