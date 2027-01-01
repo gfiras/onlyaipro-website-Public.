@@ -359,7 +359,8 @@ $concept_check$;
 
 -- Only a real sandbox acceptance report may authorize customer handoff.
 update public.solution_previews
-set test_report = '{"result":"passed","test_type":"sandbox_acceptance","preview_provider":"static-concept","synthetic":true}'::jsonb
+set preview_provider = 'sandbox',
+    test_report = '{"result":"passed","test_type":"sandbox_acceptance","preview_provider":"sandbox","synthetic":true}'::jsonb
 where id = '77777777-7777-4777-8777-777777777777';
 
 -- Successful approval snapshots the selected scope and is idempotent on retry.
