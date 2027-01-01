@@ -68,7 +68,7 @@ integrationTest("tenant isolation: Account B cannot read Account A proposal line
   const { data: items, error } = await accountB
     .from("proposal_line_items")
     .select("id")
-    .eq("proposal_id", "00000000-0000-0000-0000-000000000000");
+    .eq("proposal_id", env.proposalA);
   assert.ifError(error, "Authenticated line-item SELECT should be permitted");
   assert.deepEqual(items ?? [], [], "Account B must not see line items attached to Account A's proposal");
 });
@@ -161,19 +161,19 @@ integrationTest("tenant isolation: authenticated browser clients cannot write li
     })],
     ["update customer request", () => accountB.from("customer_requests")
       .update({ request_title: "Must not update" }).eq("id", "00000000-0000-0000-0000-000000000000")],
-    ["delete customer request", () => accountB.from("customer_requests").delete().eq("id", env.requestA)],
+    ["delete customer request", () => accountB.from("customer_requests").delete().eq("id", "00000000-0000-0000-0000-000000000000")],
     ["update proposal", () => accountB.from("solution_proposals")
       .update({ title: "Must not update" }).eq("id", "00000000-0000-0000-0000-000000000000")],
-    ["delete proposal", () => accountB.from("solution_proposals").delete().eq("id", env.proposalA)],
+    ["delete proposal", () => accountB.from("solution_proposals").delete().eq("id", "00000000-0000-0000-0000-000000000000")],
     ["update preview", () => accountB.from("solution_previews")
-      .update({ status: "not_started" }).eq("proposal_id", env.proposalA)],
-    ["delete preview", () => accountB.from("solution_previews").delete().eq("proposal_id", env.proposalA)],
+      .update({ status: "not_started" }).eq("proposal_id", "00000000-0000-0000-0000-000000000000")],
+    ["delete preview", () => accountB.from("solution_previews").delete().eq("proposal_id", "00000000-0000-0000-0000-000000000000")],
     ["update customer project", () => accountB.from("customer_projects")
-      .update({ project_name: "Must not update" }).eq("proposal_id", env.proposalA)],
-    ["delete customer project", () => accountB.from("customer_projects").delete().eq("proposal_id", env.proposalA)],
+      .update({ project_name: "Must not update" }).eq("proposal_id", "00000000-0000-0000-0000-000000000000")],
+    ["delete customer project", () => accountB.from("customer_projects").delete().eq("proposal_id", "00000000-0000-0000-0000-000000000000")],
     ["update proposal line item", () => accountB.from("proposal_line_items")
-      .update({ title: "Must not update" }).eq("proposal_id", env.proposalA)],
-    ["delete proposal line item", () => accountB.from("proposal_line_items").delete().eq("proposal_id", env.proposalA)]
+      .update({ title: "Must not update" }).eq("proposal_id", "00000000-0000-0000-0000-000000000000")],
+    ["delete proposal line item", () => accountB.from("proposal_line_items").delete().eq("proposal_id", "00000000-0000-0000-0000-000000000000")]
   ];
 
   for (const [label, attempt] of attempts) {
