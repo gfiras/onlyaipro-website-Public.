@@ -1,0 +1,159 @@
+name: OnlyAiPro local Supabase tenant-isolation E2E
+
+on:
+  pull_request:
+    paths:
+      - "onlyaipro/app/**"
+      - "onlyaipro/supabase/**"
+      - "onlyaipro/tests/**"
+      - ".github/workflows/onlyaipro-local-tenant-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onlyaipro-local-tenant-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tenant-isolation:
+    name: Two-account Auth, API, and RLS acceptance (local only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: onlyaipro/app/package-lock.json
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      - name: Initialize an isolated local Supabase project
+        working-directory: onlyaipro
+        run: supabase init
+
+      - name: Start local Supabase services only
+        working-directory: onlyaipro
+        run: |
+          supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase db reset --local --yes
+
+      - name: Export local-only Supabase connection values
+        working-directory: onlyaipro
+        run: |
+          set -euo pipefail
+          supabase status -o env \
+            --override-name api.url=SUPABASE_TEST_URL \
+            --override-name auth.anon_key=SUPABASE_TEST_ANON_KEY \
+            --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
+            --override-name db.url=SUPABASE_TEST_DB_URL \
+            | sed -E 's/^([A-Z0-9_]+)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
+          {
+            echo "SUPABASE_TEST_APP_URL=http://127.0.0.1:3000"
+            echo "SUPABASE_TEST_REQUEST_A_ID=dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+            echo "SUPABASE_TEST_PROPOSAL_A_ID=eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+            echo "SUPABASE_TEST_PREVIEW_A_ID=11111111-1111-4111-8111-111111111111"
+            echo "SUPABASE_TEST_PROJECT_A_ID=22222222-2222-4222-8222-222222222222"
+            echo "SUPABASE_TEST_USER_A_EMAIL=tenant-a@example.test"
+            echo "SUPABASE_TEST_USER_B_EMAIL=tenant-b@example.test"
+            echo "SUPABASE_TEST_USER_A_PASSWORD=$(openssl rand -hex 24)"
+            echo "SUPABASE_TEST_USER_B_PASSWORD=$(openssl rand -hex 24)"
+          } >> "$GITHUB_ENV"
+
+      - name: Fail closed unless every target is loopback
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const api = new URL(process.env.SUPABASE_TEST_URL);
+          const db = new URL(process.env.SUPABASE_TEST_DB_URL);
+          const loopback = new Set(["127.0.0.1", "localhost", "::1"]);
+          if (!loopback.has(api.hostname) || !loopback.has(db.hostname)) {
+            throw new Error("Refusing tenant-isolation test: Supabase API and database must be local loopback endpoints.");
+          }
+          NODE
+
+      - name: Create two disposable local Auth users
+        run: |
+          node - <<'NODE'
+          const fs = require("node:fs");
+          async function main() {
+            const base = process.env.SUPABASE_TEST_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            async function create(email, password) {
+              const response = await fetch(new URL("/auth/v1/admin/users", base), {
+                method: "POST",
+                headers: {
+                  apikey: key,
+                  Authorization: `Bearer ${key}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email, password, email_confirm: true })
+              });
+              const payload = await response.json();
+              if (!response.ok || !payload.id) {
+                throw new Error(`Could not create disposable Auth user: ${response.status} ${JSON.stringify(payload)}`);
+              }
+              return payload.id;
+            }
+            const idA = await create(process.env.SUPABASE_TEST_USER_A_EMAIL, process.env.SUPABASE_TEST_USER_A_PASSWORD);
+            const idB = await create(process.env.SUPABASE_TEST_USER_B_EMAIL, process.env.SUPABASE_TEST_USER_B_PASSWORD);
+            fs.appendFileSync(process.env.GITHUB_ENV, `SUPABASE_TEST_USER_A_ID=${idA}\nSUPABASE_TEST_USER_B_ID=${idB}\n`);
+          }
+          main().catch((error) => { console.error(error); process.exit(1); });
+          NODE
+
+      - name: Install PostgreSQL client and seed synthetic lifecycle fixtures
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql "$SUPABASE_TEST_DB_URL" -v ON_ERROR_STOP=1 \
+            -v user_a="$SUPABASE_TEST_USER_A_ID" \
+            -f onlyaipro/tests/sql/tenant_isolation_fixtures.sql
+
+      - name: Install application dependencies
+        working-directory: onlyaipro/app
+        run: npm ci
+
+      - name: Build the application against local Supabase
+        working-directory: onlyaipro/app
+        run: |
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_TEST_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_TEST_ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY"
+          export NEXT_PUBLIC_SITE_URL="$SUPABASE_TEST_APP_URL"
+          npm run build
+
+      - name: Start local OnlyAiPro app
+        working-directory: onlyaipro/app
+        run: |
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_TEST_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_TEST_ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY"
+          export NEXT_PUBLIC_SITE_URL="$SUPABASE_TEST_APP_URL"
+          nohup npm run start -- --hostname 127.0.0.1 > /tmp/onlyaipro-local.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/onlyaipro-local.log
+          echo "::error::OnlyAiPro local server did not become ready."
+          exit 1
+
+      - name: Run two-account tenant-isolation integration suite
+        working-directory: onlyaipro/app
+        run: node --experimental-strip-types --test tests/tenant-isolation.integration.test.mjs
+
+      - name: Stop local Supabase services
+        if: always()
+        working-directory: onlyaipro
+        run: supabase stop --no-backup
