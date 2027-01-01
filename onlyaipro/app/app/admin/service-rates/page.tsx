@@ -141,8 +141,8 @@ export default function AdminServiceRatesPage() {
       <span className="kicker">PRIVATE WORKSPACE</span>
       <h1>OnlyAiPro service price book</h1>
       <p className="lead">
-        Record proposed internal service rates in USD. This workspace only saves inactive,
-        unverified drafts; it cannot approve a commercial price or activate customer quotes.
+        Record proposed internal service rates in USD. Drafts stay inactive until an administrator
+        explicitly approves them with an audit note. Only approved active rates can enter customer quotes.
       </p>
       {!session ? (
         <section className="detail-panel">
