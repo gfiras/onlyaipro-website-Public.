@@ -189,7 +189,7 @@ export default function AppointmentsPage() {
   return <main dir={rtl ? "rtl" : "ltr"} className={rtl ? "rtl" : ""}>
     <header className="topbar">
       <Link className="brand" href="/"><span className="brand-mark">O</span>OnlyAiPro</Link>
-      <nav className="primary-nav"><Link href="/solutions?locale=${locale}">{locale === "ar" ? "استوديو الحلول" : locale === "fr" ? "Studio de solutions" : "Solution studio"}</Link></nav>
+      <nav className="primary-nav"><Link href={`/solutions?locale=${locale}`}>{locale === "ar" ? "استوديو الحلول" : locale === "fr" ? "Studio de solutions" : "Solution studio"}</Link></nav>
       <div className="header-actions">
         <select aria-label="Language" value={locale} onChange={event => setLocale(event.target.value as Locale)}>
           <option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option>
@@ -197,7 +197,7 @@ export default function AppointmentsPage() {
         {session && <button type="button" className="signin" onClick={() => authClient?.auth.signOut()}>{t.signOut}</button>}
       </div>
     </header>
-    <main className="content-page admin-page" dir={rtl ? "rtl" : "ltr"}>
+    <div className="content-page admin-page" dir={rtl ? "rtl" : "ltr"}>
       <span className="kicker">ONLYAIPRO · CUSTOMER WORKSPACE</span>
       <h1>{t.title}</h1>
       <p className="lead">{t.lead}</p>
@@ -244,6 +244,6 @@ export default function AppointmentsPage() {
         </section>
       </>}
       {message && <p className="admin-message" role="status">{message}</p>}
-    </main>
+    </div>
   </main>;
 }
