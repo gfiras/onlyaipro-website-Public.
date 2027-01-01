@@ -102,7 +102,7 @@ insert into public.solution_blueprints (
 );
 
 -- A blueprint cannot be marked verified without a full audit trail.
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -117,7 +117,7 @@ begin
     raise exception 'Blueprint was marked verified without administrator evidence';
   end if;
 end
-$;
+$$;
 
 insert into public.solution_blueprint_tests (
   id, blueprint_id, test_name, expected_result, status
@@ -188,7 +188,7 @@ set actual_result = 'Synthetic test result confirms the expected structured outp
     verification_notes = 'Synthetic smoke evidence used only to validate audit persistence and constraints.'
 where id = '99999999-9999-4999-8999-999999999992';
 
-do $
+do $$
 begin
   if not exists (
     select 1 from public.solution_blueprint_test_runs
@@ -208,7 +208,7 @@ begin
     raise exception 'Blueprint test summary is missing its audit fields';
   end if;
 end
-$;
+$$;
 
 -- A preview cannot become ready without a passing report and completion metadata.
 do $$
