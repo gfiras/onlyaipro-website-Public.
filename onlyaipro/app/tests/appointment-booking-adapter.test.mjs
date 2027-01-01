@@ -47,6 +47,16 @@ test("idempotency replay normalizes harmless surrounding whitespace", async () =
   assert.equal(replay.id, first.id);
 });
 
+test("idempotent retry still returns the original booking after its start time", async () => {
+  let now = new Date("2027-01-01T12:00:00.000Z");
+  const store = new InMemoryAppointmentAdapter(() => now);
+  const first = await store.createBooking(input());
+  now = new Date("2027-01-03T09:05:00.000Z");
+  const replay = await store.createBooking(input());
+  assert.equal(replay.id, first.id);
+  assert.equal(replay.status, "confirmed");
+});
+
 test("reusing an idempotency key with a different payload is rejected", async () => {
   const store = adapter();
   await store.createBooking(input());
