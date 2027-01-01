@@ -149,7 +149,8 @@ export function buildConceptPreview(input: ConceptPreviewInput): ConceptPreview 
   });
   if (steps.some((step) => step === null)) return null;
 
-  const lineItems = Array.isArray(input.lineItems) ? input.lineItems.slice(0, 20) : [];
+  if (!Array.isArray(input.lineItems) || input.lineItems.length < 1 || input.lineItems.length > 20) return null;
+  const lineItems = input.lineItems;
   const costs = lineItems.map((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const row = item as Record<string, unknown>;
@@ -190,7 +191,7 @@ export function validateConceptPreview(preview: ConceptPreview) {
   ];
   return {
     result: checks.every((check) => check.passed) ? "passed" as const : "failed" as const,
-    test_type: "concept_preview_render",
+    test_type: "concept_preview_structure",
     checks
   };
 }
