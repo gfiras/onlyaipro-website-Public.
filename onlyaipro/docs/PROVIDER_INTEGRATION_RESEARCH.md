@@ -22,6 +22,26 @@ Prioritize providers that let OnlyAiPro build useful business systems from custo
 | Workflow automation | Zapier | https://docs.zapier.com/api-reference/overview | Public APIs use OAuth; useful for connecting many third-party apps. Verify task limits, app availability and whether customer actions require paid Zapier plans. |
 | Payments | PayPal | https://developer.paypal.com/api/rest/integration | REST APIs use OAuth 2.0 and provide sandbox/live environments. Confirm Tunisia merchant eligibility, account type, settlement, fees and live onboarding before any product decision. |
 
+## Calendar API scope and endpoint findings (official documentation checked 2027-01-01)
+
+### Google Calendar
+- Availability: `POST /calendar/v3/freeBusy` supports the dedicated `calendar.freebusy` and `calendar.events.freebusy` scopes. Start with a read-only availability scope; do not request broad calendar access merely to inspect busy periods.
+- Event writes: `events.insert` supports `calendar.events.owned` for calendars the user owns, as well as broader event/calendar scopes. Prefer the narrowest scope compatible with the customer's selected calendar.
+- Google requires OAuth consent configuration and may require app verification for public apps requesting sensitive/restricted user data. This must be treated as a launch workstream, not assumed away.
+
+### Microsoft Graph
+- Availability: `POST /me/calendar/getSchedule` supports delegated `Calendars.ReadBasic` as the least-privileged permission for work/school accounts; the endpoint does not support delegated personal Microsoft accounts.
+- Event writes: `POST /me/events` / `POST /me/calendar/events` requires delegated `Calendars.ReadWrite` for user calendars, including personal Microsoft accounts. That is materially broader than the availability read scope.
+- The first Microsoft proof must therefore validate account type and consent UX before committing to one universal availability implementation. Keep delegated access customer-owned; do not default to application-wide mailbox permissions.
+
+Official references:
+- Google FreeBusy: https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query
+- Google event insertion: https://developers.google.com/workspace/calendar/api/v3/reference/events/insert
+- Google OAuth scopes: https://developers.google.com/workspace/calendar/api/auth
+- Microsoft Graph getSchedule: https://learn.microsoft.com/en-us/graph/api/calendar-getschedule?view=graph-rest-1.0
+- Microsoft Graph create event: https://learn.microsoft.com/en-us/graph/api/user-post-events?view=graph-rest-1.0
+- Microsoft Graph permissions: https://learn.microsoft.com/en-us/graph/permissions-reference
+
 ## Recommended first proof-of-concept sequence
 
 1. **Scheduling:** Start with customer-owned calendars: Google Calendar (delegated OAuth) and Microsoft Graph Calendar (delegated OAuth). Build read-only availability checks first, then test create/reschedule/cancel in a non-production calendar. Treat Google quota/billing policy as time-sensitive and recheck it before launch. Evaluate Calendly or Cal.com as hosted booking alternatives only after confirming exact endpoint entitlements, account-tier limits, and commercial terms.
