@@ -168,7 +168,7 @@ begin
     raise exception 'Selection did not create exactly one preview';
   end if;
 end
-$;
+$$;
 
 -- Create one synthetic project for Account A to cover the final lifecycle table.
 insert into public.customer_projects (request_id, proposal_id, user_id, project_name, status)
@@ -265,10 +265,10 @@ begin
       v_requests, v_proposals, v_lines, v_previews, v_projects;
   end if;
 end
-$;
+$$;
 
 -- Browser roles must have no write grants on any customer lifecycle table.
-do $
+do $$
 declare
   table_name text;
 begin
@@ -287,6 +287,6 @@ begin
     end if;
   end loop;
 end
-$;
+$$;
 
 rollback;
