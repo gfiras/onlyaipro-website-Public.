@@ -132,6 +132,7 @@ export default function AdminSolutionsPage() {
         Create and maintain draft solution patterns. This workspace cannot verify integrations,
         approve prices, set delivery promises, or publish a quote-ready blueprint.
       </p>
+      <p><Link href="/admin/blueprints">Open acceptance evidence and blueprint approval workspace →</Link></p>
 
       {!session ? (
         <section className="detail-panel">
