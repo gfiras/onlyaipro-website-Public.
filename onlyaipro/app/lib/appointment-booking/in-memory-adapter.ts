@@ -78,15 +78,15 @@ export class InMemoryAppointmentAdapter {
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
-  async getAvailability(from: string, to: string): Promise<BookingSlot[]> {
-    const range = normalizedSlot({ startAt: from, endAt: to });
-    return [...this.bookings.values()]
-      .filter((booking) => booking.status === "confirmed")
-      .filter((booking) => {
-        const slot = normalizedSlot(booking);
-        return slot.start < range.end && slot.end > range.start;
-      })
-      .map((booking) => ({ startAt: booking.startAt, endAt: booking.endAt }));
+  async getAvailableSlots(candidates: readonly BookingSlot[]): Promise<BookingSlot[]> {
+    return candidates.filter((candidate) => {
+      const slot = normalizedSlot(candidate);
+      return ![...this.bookings.values()].some((booking) => {
+        if (booking.status !== "confirmed") return false;
+        const occupied = normalizedSlot(booking);
+        return slot.start < occupied.end && slot.end > occupied.start;
+      });
+    }).map((slot) => ({ ...slot }));
   }
 
   async createBooking(input: CreateBookingInput): Promise<AppointmentBooking> {
