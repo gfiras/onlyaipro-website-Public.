@@ -115,11 +115,16 @@ function safeText(value: unknown, max: number): string {
   return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-function safeAmount(value: unknown): number | null {
-  if (typeof value !== "number" && typeof value !== "string") return null;
-  if (typeof value === "string" && value.trim() === "") return null;
+function safeAmount(value: unknown): { valid: boolean; amount: number | null } {
+  if (value === null) return { valid: true, amount: null };
+  if ((typeof value !== "number" && typeof value !== "string") ||
+      (typeof value === "string" && value.trim() === "")) {
+    return { valid: false, amount: null };
+  }
   const amount = Number(value);
-  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+  return Number.isFinite(amount) && amount >= 0
+    ? { valid: true, amount }
+    : { valid: false, amount: null };
 }
 
 export function buildConceptPreview(input: ConceptPreviewInput): ConceptPreview | null {
@@ -149,14 +154,14 @@ export function buildConceptPreview(input: ConceptPreviewInput): ConceptPreview 
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const row = item as Record<string, unknown>;
     const currency = safeText(row.currency, 3);
-    const amount = safeAmount(row.amount);
+    const parsedAmount = safeAmount(row.amount);
     const interval = safeText(row.billing_interval, 12);
     const costTitle = safeText(row.title, 120);
-    if (!costTitle || !/^[A-Z]{3}$/.test(currency) || !["one_time", "month", "year"].includes(interval)) return null;
+    if (!parsedAmount.valid || !costTitle || !/^[A-Z]{3}$/.test(currency) || !["one_time", "month", "year"].includes(interval)) return null;
     return {
       title: costTitle,
       provider: safeText(row.provider_name, 80) || text.costs,
-      amount,
+      amount: parsedAmount.amount,
       currency,
       interval
     };
