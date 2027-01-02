@@ -140,7 +140,7 @@ begin
      or char_length(p_lease_token) < 32 or char_length(p_lease_token) > 256 then
     raise exception 'invalid lease identity' using errcode = '22023';
   end if;
-  if p_outcome not in ('stopped','deleted','retry') then
+  if p_outcome is null or p_outcome not in ('stopped','deleted','retry') then
     raise exception 'unsupported cleanup outcome' using errcode = '22023';
   end if;
   if p_retry_delay_seconds is null or p_retry_delay_seconds not between 1 and 86400 then
