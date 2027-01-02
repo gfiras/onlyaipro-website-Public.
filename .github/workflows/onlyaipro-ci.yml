@@ -122,3 +122,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f onlyaipro/tests/sql/sandbox_durable_job_store_smoke.sql
+      - name: Test real two-session SKIP LOCKED concurrency
+        env:
+          PGPASSWORD: postgres
+        run: bash onlyaipro/tests/sql/sandbox_skip_locked_concurrency.sh
