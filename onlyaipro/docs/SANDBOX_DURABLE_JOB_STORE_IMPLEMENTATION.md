@@ -10,7 +10,7 @@ Status: **branch-only migration and disposable SQL tests added; not deployed**.
 - Unique tenant/operation/idempotency keys and provider external-ID uniqueness.
 - Bounded TTL, attempt count, retry scheduling, lease and digest fields.
 - Atomic bounded cleanup claims using `FOR UPDATE SKIP LOCKED`.
-- A lease-token-checked outcome RPC that rejects stale/expired tokens.
+- A lease-token-checked outcome RPC that rejects stale/expired tokens and null or unsupported outcomes.
 - Retry scheduling and terminal failure after the bounded attempt cap.
 - Short allowlisted failure codes only; no raw provider payloads or secrets.
 
