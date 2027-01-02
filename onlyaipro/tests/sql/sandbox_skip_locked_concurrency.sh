@@ -36,7 +36,7 @@ SQL
 psql -v ON_ERROR_STOP=1 >"$lock_log" 2>&1 <<SQL &
 begin;
 select id from public.sandbox_jobs where id = '$job_id' for update;
-\\echo LOCK_ACQUIRED
+\echo LOCK_ACQUIRED
 select pg_sleep(4);
 commit;
 SQL
