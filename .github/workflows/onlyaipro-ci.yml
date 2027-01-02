@@ -122,6 +122,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f onlyaipro/tests/sql/sandbox_durable_job_store_smoke.sql
+      - name: Test sandbox preview tenant ownership and delete restrictions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f onlyaipro/tests/sql/sandbox_preview_tenant_integrity_smoke.sql
       - name: Test real two-session SKIP LOCKED concurrency
         env:
           PGPASSWORD: postgres
