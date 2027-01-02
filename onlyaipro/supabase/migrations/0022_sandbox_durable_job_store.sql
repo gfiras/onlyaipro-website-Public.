@@ -78,7 +78,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 begin
   if p_batch_size is null or p_batch_size not between 1 and 100 then
@@ -131,7 +131,7 @@ create or replace function public.record_sandbox_cleanup_result(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_attempt_count integer;
@@ -146,8 +146,16 @@ begin
   if p_retry_delay_seconds is null or p_retry_delay_seconds not between 1 and 86400 then
     raise exception 'retry delay must be between 1 and 86400 seconds' using errcode = '22023';
   end if;
-  if p_failure_code is not null and p_failure_code !~ '^[a-z0-9_]{1,64}$' then
-    raise exception 'failure code must be a short allowlisted code' using errcode = '22023';
+  if p_failure_code is not null and p_failure_code not in (
+    'provider_timeout',
+    'provider_unavailable',
+    'provider_rate_limited',
+    'provider_not_found',
+    'provider_cleanup_retry',
+    'retry_limit_reached',
+    'provider_unknown_outcome'
+  ) then
+    raise exception 'unsupported failure code' using errcode = '22023';
   end if;
 
   select j.attempt_count into v_attempt_count
