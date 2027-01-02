@@ -89,3 +89,31 @@ test("idempotent replay preserves the original job after deletion", async () => 
     (error) => error instanceof SandboxLifecycleError && error.code === "IDEMPOTENCY_CONFLICT"
   );
 });
+
+test("concurrent idempotent creates converge on one job", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const jobs = await Promise.all(
+    Array.from({ length: 20 }, () => provider.create(request("customer-a", "request-race", 120)))
+  );
+  assert.equal(new Set(jobs.map((job) => job.id)).size, 1);
+});
+
+test("cross-tenant delete is indistinguishable from a missing job", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const job = await provider.create(request("customer-a", "request-delete", 120));
+  await assert.rejects(
+    provider.delete("customer-b", job.id),
+    (error) => error instanceof SandboxLifecycleError && error.code === "NOT_FOUND"
+  );
+  assert.equal((await provider.get("customer-a", job.id)).state, "running");
+});
+
+test("returned job snapshots cannot mutate stored state", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const job = await provider.create(request("customer-a", "request-snapshot", 120));
+  job.state = "deleted";
+  job.ownerId = "customer-b";
+  const stored = await provider.get("customer-a", job.id);
+  assert.equal(stored.state, "running");
+  assert.equal(stored.ownerId, "customer-a");
+});
