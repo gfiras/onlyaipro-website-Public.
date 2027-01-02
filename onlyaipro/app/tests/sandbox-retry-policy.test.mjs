@@ -25,3 +25,19 @@ test("does not retry permanent failures or exceed the attempt budget", () => {
     retry: false, reason: "attempt_limit"
   });
 });
+
+test("rejects invalid attempt numbers without scheduling retries", () => {
+  for (const attempt of [0, -1, 1.5, Number.NaN]) {
+    assert.deepEqual(decideProviderRetry({ retryable: true, outcomeUnknown: false, attempt }), {
+      retry: false, reason: "attempt_limit"
+    });
+  }
+});
+
+test("unknown outcomes take precedence over retryable flags at every attempt", () => {
+  for (const attempt of [1, 2, 3]) {
+    assert.deepEqual(decideProviderRetry({ retryable: true, outcomeUnknown: true, attempt }), {
+      retry: false, reason: "outcome_unknown"
+    });
+  }
+});
