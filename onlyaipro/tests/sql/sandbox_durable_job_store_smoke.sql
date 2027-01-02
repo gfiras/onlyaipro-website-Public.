@@ -27,7 +27,7 @@ insert into public.sandbox_jobs (
  repeat('b',64), 'running', now() + interval '1 hour', now()
 );
 
-do $
+do $body$
 declare
   v_first record;
   v_second record;
@@ -83,7 +83,7 @@ begin
 end
 $$;
 
-do $$
+do $body$$
 declare
   v_rejected boolean := false;
 begin
@@ -111,7 +111,7 @@ $$;
 -- Verify actual row filtering under both disposable Auth identities.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
-do $
+do $body$
 declare v_count integer;
 begin
   select count(*) into v_count from public.sandbox_jobs;
@@ -119,9 +119,9 @@ begin
     raise exception 'Tenant A RLS expected one own job, got %', v_count;
   end if;
 end
-$;
+$body$;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
-do $
+do $body$
 declare v_count integer;
 begin
   select count(*) into v_count from public.sandbox_jobs;
@@ -129,11 +129,11 @@ begin
     raise exception 'Tenant B RLS expected one own job, got %', v_count;
   end if;
 end
-$;
+$body$;
 reset role;
 
 -- Direct browser writes remain unavailable.
-do $
+do $body$
 begin
   if has_table_privilege('authenticated', 'public.sandbox_jobs', 'INSERT')
      or has_table_privilege('authenticated', 'public.sandbox_jobs', 'UPDATE')
@@ -141,7 +141,7 @@ begin
     raise exception 'Browser role unexpectedly has sandbox job write privileges';
   end if;
 end
-$;
+$body$;
 
 rollback;
 select 'sandbox durable job store smoke tests passed' as result;
