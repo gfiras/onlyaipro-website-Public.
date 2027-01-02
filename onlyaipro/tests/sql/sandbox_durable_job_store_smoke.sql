@@ -17,7 +17,17 @@ insert into public.sandbox_jobs (
  repeat('a',64), 'running', now() - interval '1 minute', now() - interval '1 minute'
 );
 
-do $$
+insert into public.sandbox_jobs (
+  id, tenant_id, operation, provider_key, idempotency_key,
+  request_digest, state, expires_at, next_attempt_at
+) values (
+ 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+ '22222222-2222-4222-8222-222222222222',
+ 'preview_cleanup', 'unconfigured', 'cleanup-key-00000002',
+ repeat('b',64), 'running', now() + interval '1 hour', now()
+);
+
+do $
 declare
   v_first record;
   v_second record;
@@ -98,24 +108,40 @@ begin
 end
 $$;
 
--- Tenant reads are constrained by RLS; direct writes remain unavailable to clients.
-do $$
+-- Verify actual row filtering under both disposable Auth identities.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+do $
+declare v_count integer;
 begin
-  if not exists (
-    select 1 from pg_policies
-    where schemaname = 'public'
-      and tablename = 'sandbox_jobs'
-      and policyname = 'customers read their own sandbox jobs'
-  ) then
-    raise exception 'Tenant-scoped sandbox job read policy is missing';
+  select count(*) into v_count from public.sandbox_jobs;
+  if v_count <> 1 then
+    raise exception 'Tenant A RLS expected one own job, got %', v_count;
   end if;
+end
+$;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+do $
+declare v_count integer;
+begin
+  select count(*) into v_count from public.sandbox_jobs;
+  if v_count <> 1 then
+    raise exception 'Tenant B RLS expected one own job, got %', v_count;
+  end if;
+end
+$;
+reset role;
+
+-- Direct browser writes remain unavailable.
+do $
+begin
   if has_table_privilege('authenticated', 'public.sandbox_jobs', 'INSERT')
      or has_table_privilege('authenticated', 'public.sandbox_jobs', 'UPDATE')
      or has_table_privilege('authenticated', 'public.sandbox_jobs', 'DELETE') then
     raise exception 'Browser role unexpectedly has sandbox job write privileges';
   end if;
 end
-$$;
+$;
 
 rollback;
 select 'sandbox durable job store smoke tests passed' as result;
