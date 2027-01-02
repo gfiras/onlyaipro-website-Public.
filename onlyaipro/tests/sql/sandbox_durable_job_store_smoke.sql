@@ -83,7 +83,7 @@ begin
 end
 $body$;
 
-do $body$$
+do $body$
 declare
   v_rejected boolean := false;
 begin
