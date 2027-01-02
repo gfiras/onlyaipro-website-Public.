@@ -89,6 +89,21 @@ validated against provider rate limits and expected task duration before coding.
 - Stop/delete operations are idempotent and require provider confirmation.
 - Do not use an in-memory map as the source of truth in a deployed Worker.
 
+## Test-only lease protocol model
+
+The branch includes a pure helper at
+`app/lib/sandbox-runtime/lease-protocol.ts` and tests at
+`app/tests/sandbox-lease-protocol.test.mjs`. They model due-job filtering,
+bounded batches, live-lease exclusion, expired-lease reclaim, attempt increments,
+and lease-token ownership checks.
+
+This helper is deliberately not a persistence or concurrency primitive. It
+operates on an in-memory snapshot and cannot provide cross-process atomicity,
+durability, row locking, or protection against two independent Worker instances.
+Its tests validate protocol decisions only. Production correctness still requires
+a transactional database RPC, adversarial concurrent integration tests, and
+lease-token validation in every outcome write.
+
 ## Acceptance tests required before provider enablement
 
 1. Tenant A cannot read, stop, delete, fetch artifacts for, or obtain evidence for
