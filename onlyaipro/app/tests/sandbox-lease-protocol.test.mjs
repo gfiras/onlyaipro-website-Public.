@@ -72,4 +72,6 @@ test("rejects unsafe batch, lease duration, and malformed lease token", () => {
   assert.throws(() => claimDueJobs([dueJob("a")], options({ batchSize: 101 })), RangeError);
   assert.throws(() => claimDueJobs([dueJob("a")], options({ leaseDurationMs: 999 })), RangeError);
   assert.throws(() => claimDueJobs([dueJob("a")], options({ createLeaseToken: () => "short" })), TypeError);
+  assert.throws(() => claimDueJobs([dueJob("duplicate"), dueJob("duplicate")], options()), TypeError);
+  assert.throws(() => claimDueJobs([dueJob("bad-attempt", { attemptCount: -1 })], options()), TypeError);
 });
