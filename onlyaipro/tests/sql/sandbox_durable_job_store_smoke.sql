@@ -81,7 +81,7 @@ begin
     raise exception 'Successful cleanup did not reach stopped state';
   end if;
 end
-$$;
+$body$;
 
 do $body$$
 declare
@@ -106,7 +106,7 @@ begin
     raise exception 'Unbounded lease duration was accepted';
   end if;
 end
-$$;
+$body$;
 
 -- Verify actual row filtering under both disposable Auth identities.
 set local role authenticated;
