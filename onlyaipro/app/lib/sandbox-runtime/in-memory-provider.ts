@@ -23,7 +23,7 @@ export class InMemorySandboxLifecycleProvider implements SandboxLifecycleProvide
 
   async create(input: CreateSandboxJobInput): Promise<SandboxJob> {
     validateCreateInput(input);
-    const key = `${input.ownerId}:${input.idempotencyKey}`;
+    // Encode the tuple unambiguously: delimiter concatenation can collide when\n    // owner IDs and valid idempotency keys contain the same delimiter.\n    const key = JSON.stringify([input.ownerId, input.idempotencyKey]);
     const existingId = this.idempotency.get(key);
     if (existingId) {
       const existing = this.jobs.get(existingId);
