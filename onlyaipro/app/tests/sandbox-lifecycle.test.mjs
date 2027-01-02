@@ -117,3 +117,12 @@ test("returned job snapshots cannot mutate stored state", async () => {
   assert.equal(stored.state, "running");
   assert.equal(stored.ownerId, "customer-a");
 });
+
+test("keeps idempotency namespaces distinct when owner and key contain delimiters", async () => {
+  const provider = new InMemorySandboxLifecycleProvider();
+  const first = await provider.create(request("tenant:a", "key-00001", 120));
+  const second = await provider.create(request("tenant", "a:key-00001", 120));
+  assert.notEqual(first.id, second.id);
+  assert.equal(first.ownerId, "tenant:a");
+  assert.equal(second.ownerId, "tenant");
+});
