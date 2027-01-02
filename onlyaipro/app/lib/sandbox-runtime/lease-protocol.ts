@@ -43,6 +43,14 @@ export function claimDueJobs<T extends LeaseableJob>(
 
   const nowMs = now.getTime();
   if (!Number.isFinite(nowMs)) throw new RangeError("now must be a valid date.");
+  const ids = new Set<string>();
+  for (const job of jobs) {
+    if (!job.id || ids.has(job.id)) throw new TypeError("Job IDs must be non-empty and unique.");
+    if (!Number.isSafeInteger(job.attemptCount) || job.attemptCount < 0) {
+      throw new TypeError("attemptCount must be a non-negative safe integer.");
+    }
+    ids.add(job.id);
+  }
 
   const eligible = jobs
     .filter((job) => {
