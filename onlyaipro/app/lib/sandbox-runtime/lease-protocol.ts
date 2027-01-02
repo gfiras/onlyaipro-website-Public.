@@ -68,11 +68,14 @@ export function claimDueJobs<T extends LeaseableJob>(
     .slice(0, batchSize);
 
   const claimsById = new Map<string, T>();
+  const issuedTokens = new Set<string>();
   for (const job of eligible) {
     const token = createLeaseToken(job.id);
     if (typeof token !== "string" || token.trim().length < 16 || token.length > 256) {
       throw new TypeError("Lease tokens must be non-empty unpredictable strings of at least 16 characters.");
     }
+    if (issuedTokens.has(token)) throw new TypeError("Lease tokens must be unique within a claim batch.");
+    issuedTokens.add(token);
     claimsById.set(job.id, {
       ...job,
       leaseOwner: token,
