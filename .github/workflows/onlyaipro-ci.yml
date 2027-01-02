@@ -117,3 +117,8 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f onlyaipro/tests/sql/approval_audit_smoke.sql
+      - name: Test durable sandbox job store and atomic cleanup leases
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d onlyaipro_test -v ON_ERROR_STOP=1 -f onlyaipro/tests/sql/sandbox_durable_job_store_smoke.sql
