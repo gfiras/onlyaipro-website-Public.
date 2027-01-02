@@ -33,6 +33,7 @@ declare
   v_second record;
   v_reclaimed record;
   v_ok boolean;
+  v_rejected boolean := false;
 begin
   select * into v_first
   from public.claim_due_sandbox_jobs(1, 120);
@@ -64,6 +65,18 @@ begin
   );
   if v_ok then
     raise exception 'Stale lease token was allowed to write an outcome';
+  end if;
+
+  v_rejected := false;
+  begin
+    perform public.record_sandbox_cleanup_result(
+      v_reclaimed.job_id, v_reclaimed.lease_token, 'retry', 'raw_provider_payload', 60
+    );
+  exception when invalid_parameter_value then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Unrecognized provider failure code was accepted';
   end if;
 
   v_ok := public.record_sandbox_cleanup_result(
