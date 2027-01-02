@@ -12,7 +12,7 @@ insert into public.sandbox_jobs (
 ) values (
  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
  '11111111-1111-4111-8111-111111111111',
- 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+ null,
  'preview_cleanup', 'unconfigured', 'cleanup-key-00000001',
  repeat('a',64), 'running', now() - interval '1 minute', now() - interval '1 minute'
 );
